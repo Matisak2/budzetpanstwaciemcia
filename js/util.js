@@ -49,3 +49,13 @@ export const plu=(n,a,b,c)=>n==1?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?b:c
 export const dmy=d=>String(d||'').split('-').reverse().join('.');
 export const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 export const addMonths=(ym,n)=>{let[y,m]=ym.split('-').map(Number);m+=n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+p2(m)};
+/* Easter Sunday (Gregorian computus) as MM-DD */
+export function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;
+  return String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0')}
+/* 🇵🇱 public holidays (days off work): fixed dates, Easter Monday, Corpus Christi (Easter + 60); Wigilia (24.12) is a day off from 2025.
+   Easter Sunday and Pentecost are always Sundays. offDay = a weekend or a holiday – a pay due then comes the working day before. */
+export function plHoliday(iso){const y=+iso.slice(0,4),md=iso.slice(5,10);
+  if(['01-01','01-06','05-01','05-03','08-15','11-01','11-11','12-25','12-26'].includes(md)||(md=='12-24'&&y>=2025))return true;
+  const e=easter(y),ed=new Date(Date.UTC(y,+e.slice(0,2)-1,+e.slice(3))),t=Date.UTC(y,+md.slice(0,2)-1,+md.slice(3)),k=Math.round((t-ed)/864e5);
+  return k==1||k==60}
+export const offDay=iso=>{const w=new Date(iso+'T12:00:00').getDay();return w==0||w==6||plHoliday(iso)};

@@ -8,8 +8,8 @@ import {HUES,OWN,OWN_COL,SEASON,catHue,pastel,seed,tint} from './data.js';
 import {IICON,limitOf,paidInYear,wrapOf,intOf,intLabel} from './inv.js';
 import {saveSplitP} from './today.js';
 import {yearBody,yearStats} from './report.js';
-import {cushionP,avgActuals,actuals,agg,balance,cleanCat,liveOf,status,subsMap,savFlow,savIds,firstYm,planOf,yearPlanOf,yearSubs,fixedTwin,fixedPlanGap,fixedWho,ownerOf,payAuto} from './logic.js';
-import {$,MN,MNG,addDays,addMonths,clone,daysIn,esc,f2,fmtIn,ls,sleep,td,zl,zl0,money,curSym,fxPlus,fxTxt,priv,plu} from './util.js';
+import {cushionP,findSumP,avgActuals,actuals,agg,balance,cleanCat,liveOf,status,subsMap,savFlow,savIds,firstYm,planOf,yearPlanOf,yearSubs,fixedTwin,fixedPlanGap,fixedWho,ownerOf,payAuto} from './logic.js';
+import {$,MN,MNG,addDays,addMonths,clone,daysIn,esc,f2,fmtIn,ls,sleep,td,zl,zl0,money,curSym,fxPlus,fxTxt,priv,plu,dmy} from './util.js';
 import {infoH,infoTog,auth,fdb,applySeason,DEMO,S,catL,greetH,showTour,showNews,maybeIntro,askBirth,celebrate,coinSum,editRound,setKotki,toast,err,ask,CUR,accCur,isP,am,fxOf,fxSmall,stripFx,accOpts,H,MARKET,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,fromDoc,saveCfg,saveCat,liveById} from './core.js';
 import {catColor,refundsOf,setType,updCoin,updFx,updSave,autoWho,closePick,RMETA,phMeterH,openTx,closeSheet,saveTx,delTx,markRefund,wireSheet} from './sheet.js';
 import {inPool,restoreGoal,subTx,payChipH,setPay,pbudH,lockWho,askWhoLock,editInt,setPlan,planToFixed,fixPlan,copyPlan,addAcc,editAcc,addSub,subMenu,hideSub,editCat,addCat,ACCTAB,setAccTab,moveAcc,moveCat,lookApply,setHide,setLook,lookH,setWho,fixedPaid,editFixed,toggleFixed,invAccStats,goalOwner,poolNow,goalProgress,editGoal,allocGoal,setSavTarget,setSub,recAccs,setRecScope,openRecon,closeRecon,recSum,applyRecon,addSavAcc,editSavAcc,exportJson,META,importFile,amtQuery,txMatches,txRowH,txListH,setQ,setF,clearF,togF} from './actions.js';
@@ -262,16 +262,18 @@ export function render(){if(rq){cancelAnimationFrame(rq);rq=0}
     /* 🏠 real estate and other assets (assetM) – beside the accounts like debts; the loan of a property is already in „do spłaty”, so here the full value */
     const asv=ow=>assetsP(S.hraw?.assetM,S.debts,tx,td(),{owner:ow||null,exact:true}).reduce((a,x)=>a+x.value,0);
     const dl=ow=>[debtSum('owe',ow)?`🔻 do spłaty ${zl0(debtSum('owe',ow))}`:'',debtSum('lent',ow)?`🔺 pożyczone innym ${zl0(debtSum('lent',ow))}`:'',asv(ow)?`🏠 nieruchomości i inne aktywa ${zl0(asv(ow))}`:''].filter(Boolean).join(' · ');
-    const dlH=ow=>dl(ow)?`<div class="s">${dl(ow)} · po rozliczeniu wszystkiego: ${zl0(total(ow)-debtSum('owe',ow)+debtSum('lent',ow)+asv(ow))}</div>`:'';
+    /* the three „majątek” numbers have their own names (Mati 29.11): Na kontach (here, big) · Cały majątek (this line) · Pracuje (the koło in Oszczędności) */
+    const allW=ow=>total(ow)-debtSum('owe',ow)+debtSum('lent',ow)+asv(ow);
+    const dlH=ow=>dl(ow)?`<div class="s">${dl(ow)}</div><div class="s">🧾 <b>Cały majątek</b> (konta + nieruchomości i aktywa − długi + pożyczone innym): <b>${zl0(allW(ow))}</b></div>`:'';
     const total=ow=>sumO(ow),otag=ow=>`<span class="otag o-${ow=='Mati'?'m':ow=='Wercia'?'w':'s'}">${ow}</span>`;
     /* whose accounts: small round buttons inside the card with the total (one row of switches less – Mati 14.11); ⚖️ under the list */
     const wchH=`<div class="wchips">${[['all','Wszyscy'],...OWN.map(x=>[x,x])].map(([k,l])=>`<button aria-pressed="${o==k}" style="--oc:${k=='all'?'#a5b4fc':OWN_COL[k]};--og:${tint(k=='all'?'#a5b4fc':OWN_COL[k],.35)}" onclick="setAccSub('${k}')">${l}${k=='Wercia'?' 🌸':''}</button>`).join('')}</div>`;
     h+=majSegH()+accSegH();
     h+=`<div class="ptab ${o=='Wercia'?'pink':''}">`;
     if(o=='all'){const own=OWN.map(x=>[x,total(x)]),pos=own.filter(([,v])=>v>0),pt=pos.reduce((a,[,v])=>a+v,0);
-      h+=`<div class="worth">${wchH}<div class="l">Łączny majątek na koniec miesiąca</div><div class="v num">${zl(total())}${fxSmall(fxO())}</div><div class="s">${parts()}</div>${dlH()}</div>`;
+      h+=`<div class="worth">${wchH}<div class="l">Na kontach – koniec miesiąca</div><div class="v num">${zl(total())}${fxSmall(fxO())}</div><div class="s">${parts()}</div>${dlH()}</div>`;
       h+=`<section class="chart"><div class="ct"><b>Czyj majątek</b><span class="mini">stuknij osobę, żeby zobaczyć tylko jej konta</span></div>${pt>0?`<div class="stack">${pos.map(([x,v])=>`<i style="width:${(v/pt*100).toFixed(2)}%;background:${OWN_COL[x]}" data-tip="${x}: ${zl(v)}"></i>`).join('')}</div>`:''}<div class="owners">${own.map(([x,v])=>`<button class="orow" onclick="setAccSub('${x}')"><i style="background:${OWN_COL[x]}"></i><span class="ot"><b>${x}</b><small>${parts(x)}${dl(x)?'<br>'+dl(x):''}</small></span><b class="num">${zl(v)}</b></button>`).join('')}</div></section>`}
-    else h+=`<div class="worth ${o=='Mati'?'mati':o=='Wspólne'?'wsp':''}">${wchH}<div class="l">${o=='Wspólne'?'Wspólny majątek':'Majątek: '+o}</div><div class="v num">${zl(total(o))}${fxSmall(fxO(o))}</div><div class="s">${parts(o)}</div>${dlH(o)}</div>`;
+    else h+=`<div class="worth ${o=='Mati'?'mati':o=='Wspólne'?'wsp':''}">${wchH}<div class="l">${o=='Wspólne'?'Na wspólnych kontach':'Na kontach: '+o} – koniec miesiąca</div><div class="v num">${zl(total(o))}${fxSmall(fxO(o))}</div><div class="s">${parts(o)}</div>${dlH(o)}</div>`;
     const GH={cur:'KONTA BIEŻĄCE',sub:'SUBKONTA',sav:'OSZCZĘDNOŚCI',inv:'INWESTYCJE, IKE, IKZE'},groups=['cur','sub','sav','inv'].filter(g=>S.cfg.accs.some(a=>a.grp==g&&vis(a)));
     if(!groups.length)h+=`<div class="empty">Brak kont – dodasz je w ⚙️ Ustawieniach.</div>`;
     h+=groups.map(g=>{const accs=S.cfg.accs.filter(a=>a.grp==g&&vis(a));
@@ -390,7 +392,14 @@ function findRun(raw){const v=raw.trim(),el=$('fdRes');if(!v){el.innerHTML='<div
   const hl=(HELP||[]).flatMap(s=>s.items).filter(x=>low(x.t+' '+x.s).includes(q)).slice(0,3).map(x=>row('help:'+x.t,x.i,x.t,'📖 jak to działa'));
   const AQ=amtQuery(v),F={scope:'a',q:v,type:'',who:'',acc:'',cat:''},L=liveOf(S.tx).filter(t=>txMatches(t,sm,{...F,q:AQ.q},S.ym,AQ)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
   const txs=L.slice(0,30).map(t=>txRowH(t,sm));
-  el.innerHTML=grp('Jak to działa',hl)+grp('Pozycje budżetu',subs)+grp('Opłaty stałe',fx)+grp('Konta',accs)+grp('Instrumenty',ins)+grp(`Wpisy${L.length>30?` (30 z ${L.length})`:L.length?` (${L.length})`:''}`,txs)||'<div class="mini">Nic nie znalazłem 🐾</div>'}
+  el.innerHTML=grp('Jak to działa',hl)+grp('Pozycje budżetu',subs)+grp('Opłaty stałe',fx)+grp('Konta',accs)+grp('Instrumenty',ins)
+    +grp(`Wpisy${L.length>30?` (30 z ${L.length})`:L.length?` (${L.length})`:''}`,txs.length?[findSumH(L),...txs]:[])||'<div class="mini">Nic nie znalazłem 🐾</div>'}
+/* 🧮 the sum above the found entries – all of them, not only the 30 shown (Mati 29.11) */
+function findSumH(L){const r=findSumP(S.cfg,L,td());if(!r.n)return'';
+  const sp=r.exp?`Wydane: <b>${zl(r.exp)}</b>${r.from?.slice(0,4)!=td().slice(0,4)?` · w tym roku ${zl(r.y)}`:''} · w tym miesiącu ${zl(r.m)}`:'';
+  const inc=r.inc?`Wpłynęło: <b>${zl(r.inc)}</b>`:'';
+  return`<div class="note fdsum">🧮 ${[sp,inc].filter(Boolean).join('<br>')||'Same wpisy bez kwot w złotych'}
+    <div class="mini">${r.n} ${plu(r.n,'wpis','wpisy','wpisów')} od ${dmy(r.from)}${r.fx?` · ${r.fx} w innej walucie – pominięte`:''}</div></div>`}
 function findGo(g){const i=g.indexOf(':'),k=g.slice(0,i),id=g.slice(i+1);if(k=='help')return openHelp(id);
   if(k=='sub'){const s=subsMap(S.cfg)[id];S.f={...S.f,q:s?.name||'',scope:'y'};return goTab('tx')}
   if(k=='fix'){S.fixSub='fix';goTab('fix');return editFixed(id)}

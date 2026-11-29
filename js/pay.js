@@ -1,10 +1,16 @@
 /* 💼 salaries: payslip math, amounts in grosze. The estimate ("Podpowiedz z brutto") is only a hint – the payslip always wins. */
 export const KINDS={uop:'Umowa o pracę',zlec:'Umowa zlecenie',dzielo:'Umowa o dzieło',b2b:'Kontrakt / JDG'};
 export const TAXF={skala:'Skala podatkowa (12% / 32%)',liniowy:'Podatek liniowy (19%)',ryczalt:'Ryczałt'};
-/* 2026: limit of the pension + disability contributions (30 × forecast average salary) and the 32% tax threshold */
-const ZUS_LIMIT=28260000,TAX_THR=12000000;
-/* the year these rules are for – in January of a later year „Na dziś” asks Mati to have them updated (then change RULES_YEAR and tests/calc.mjs) */
+/* limit of the pension + disability contributions (30 × forecast average salary) by year – 2027: 30 × 10 033 zł (M.P. 2026 poz. 1098);
+   the 32% tax threshold is the same */
+const ZUS_LIM={2026:28260000,2027:30099000},TAX_THR=12000000;
+/* the limit of the payslip's year (ytd.ym); a later year → the newest known, no year → RULES_YEAR */
+const zusLimit=ym=>{const y=+String(ym||'').slice(0,4),ks=Object.keys(ZUS_LIM).map(Number);
+  return ZUS_LIM[y]||ZUS_LIM[y>Math.max(...ks)?Math.max(...ks):RULES_YEAR]};
+/* the year these rules are fully for – in January of a later year „Na dziś” asks Mati to have them updated (then change RULES_YEAR and tests/calc.mjs);
+   RULES_OPEN = what a year still lacks (published in its January) – the reminder names it */
 export const RULES_YEAR=2026;
+export const RULES_OPEN={2027:'JDG: składka zdrowotna na ryczałcie (komunikat ZUS ok. 20.01) i limit odliczenia zdrowotnej na liniowym (obwieszczenie MF)'};
 const r0=x=>Math.round(x/100)*100; // tax advances are rounded to full złoty
 const pct=(x,p)=>Math.round(x*p/100);
 export const brutto=sl=>(sl.comp||[]).reduce((a,c)=>a+(c.a||0),0);
@@ -24,8 +30,11 @@ export function ytdOf(slips,srcId,ym){const y=ym.slice(0,4),r={brutto:0,base:0,h
    Health (zdrowotna): skala 9% / liniowy 4,9% of the income, at least 9% of the minimum wage – from February (January: the minimum of the year before, 314,96 zł);
    liniowy may deduct the health contribution only up to a yearly limit; ryczałt – a fixed amount by the revenue of the year so far (≤ 60 000 / ≤ 300 000 / more).
    A new year: add its line (and the robot's examples in tests/calc.mjs). */
-export const JDG={2026:{pref:144180,full:565200,hmin:43254,hminJan:31496,rycz:[49835,83058,149504],linLimit:1410000}};
-export const jdgT=ym=>{const y=+(ym||'').slice(0,4),ks=Object.keys(JDG).map(Number);return JDG[y]||JDG[y>Math.max(...ks)||!y?Math.max(...ks):Math.min(...ks)]};
+export const JDG={2026:{pref:144180,full:565200,hmin:43254,hminJan:31496,rycz:[49835,83058,149504],linLimit:1410000},
+  /* 2027: full 60% × 10 033 zł, preferential 30% × 4 950 zł (minimum wage 2027), health min. 9% × 4 950 zł from February (January – 2026's);
+     rycz and linLimit are still 2026's – published in January 2027 (RULES_OPEN) */
+  2027:{pref:148500,full:601980,hmin:44550,hminJan:43254,rycz:[49835,83058,149504],linLimit:1410000}};
+export const jdgT=ym=>{const y=+(ym||'').slice(0,4),ks=Object.keys(JDG).map(Number);return JDG[y]||JDG[!y?RULES_YEAR:y>Math.max(...ks)?Math.max(...ks):Math.min(...ks)]};
 export const ZUS_VARS={start:'Ulga na start (6 mies.) – 0 zł',pref:'Preferencyjny (24 mies.)',full:'Pełny ZUS',own:'Inna kwota – wpiszę ją'};
 /* ZUS społeczny of a month: soc = deductible contributions, fp = Fundusz Pracy (a cost of the business, not for ryczałt); no variant (older sources) = the typed amount */
 export function jdgZus(src,ym){const v=src.zusVar||'own';if(v=='own')return{soc:src.zusAmt||0,fp:0};if(v=='start')return{soc:0,fp:0};
@@ -58,7 +67,7 @@ export function baseOf(src,sl){const b=brutto(sl);if(src.kind=='b2b')return Math
 export function suggest(src,sl,ytd={brutto:0,base:0},young=null){const b=brutto(sl),o={};
   if(src.kind=='uop'||src.kind=='zlec'){
     /* 🎓 a student / pupil under 26 on umowa zlecenie: no ZUS and no health contribution */
-    const stu=src.kind=='zlec'&&!!src.student,zusOn=src.kind=='uop'||(src.zusOn!==false&&!stu),cap=Math.min(b,Math.max(0,ZUS_LIMIT-ytd.brutto));
+    const stu=src.kind=='zlec'&&!!src.student,zusOn=src.kind=='uop'||(src.zusOn!==false&&!stu),cap=Math.min(b,Math.max(0,zusLimit(ytd.ym)-ytd.brutto));
     /* chorobowe 2,45%: obligatory on umowa o pracę, voluntary on zlecenie (zusChor:false = without; older sources – with, as before) */
     o.zus=zusOn?pct(cap,9.76)+pct(cap,1.5)+(src.kind=='uop'||src.zusChor!==false?pct(b,2.45):0):0;
     o.health=stu?0:pct(b-o.zus,9);

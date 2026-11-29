@@ -22,7 +22,7 @@ To nie jest pierwszy audyt. **Poprzedni audyt** = najnowszy katalog `reports/aud
 - **Wszystko inne tylko proponujesz** – większe błędy, porządki w kodzie, przyspieszenia, uproszczenia, usunięcia, nowe funkcje. Bez zgody Matiego tego nie zmieniasz. Masz wątpliwość, czy coś jest „oczywiste i drobne” → nie naprawiaj, opisz w raporcie.
 
 ## Kontekst
-- Najpierw przeczytaj `CLAUDE.md` (architektura, model danych, zasady), `PLAN.md`, `DORADCA-START.md`, `DORADCA-stan.md`, a w razie potrzeby `PLAN-archiwum.md` i `DORADCA-plan.md` (tam są decyzje Matiego). Zrób `git pull origin main` i przeczytaj `git log -20`.
+- Najpierw przeczytaj `CLAUDE.md` (zasady) i `ARCHITEKTURA.md` (architektura, model danych), `PLAN.md`, `DORADCA-START.md`, `DORADCA-stan.md`, a w razie potrzeby `PLAN-archiwum.md` i `DORADCA-plan.md` (tam są decyzje Matiego). Zrób `git pull origin main` i przeczytaj `git log -20`.
 - Właściciel (Mati) jest lekarzem i nie programuje. Z aplikacji korzystają codziennie dwie osoby (Mati i Wercia) na iPhone'ach, jako PWA. Ważna jest estetyka: delikatne pastele, zaokrąglenia, Nunito, kotki Bailey i Ivo.
 - Kod to ok. 1,2 MB w długich liniach – **nie czytaj go „na raz”**, czytaj modułami i fragmentami.
 - **Nic nie jest święte** – możesz zaproponować uproszczenie albo usunięcie czegokolwiek (także kotków, Doradcy, zamknięcia miesiąca, ciekawostek), jeśli uczciwie uważasz, że tak będzie lepiej. Ale to tylko propozycja – decyzję podejmuje Mati.
@@ -52,7 +52,7 @@ Potem **rozlicz poprzedni audyt** w pliku `KATALOG/00-poprzedni.md`: tabela wszy
 - martwego kodu: funkcje/eksporty/klasy CSS/klucze `localStorage`/pola danych, których nic nie używa; pozostałości po usuniętych funkcjach (np. stary moduł `inv`, `recon`, kalendarz),
 - powtórzeń (ta sama logika napisana 2× – zwłaszcza między aplikacją a `scripts/`), funkcji za długich lub o niejasnych nazwach,
 - niezgodności z zasadami z `CLAUDE.md` (np. zmiana wpisów w miejscu, kod wykonywany przy starcie poza `wire…()`, `index.html` ≠ `demo/index.html`),
-- miejsc, gdzie `CLAUDE.md` opisuje coś inaczej, niż działa kod.
+- miejsc, gdzie `CLAUDE.md` albo `ARCHITEKTURA.md` opisuje coś inaczej, niż działa kod.
 Najwięcej uwagi poświęć kodowi zmienionemu od poprzedniego audytu (`git log` / `git diff` od jego daty) – tam najłatwiej o nowe błędy.
 
 **Etap 3 – Poprawność pieniędzy i przepisów (2026).** Sprawdź z oficjalnymi źródłami (gov.pl, ZUS, podatki.gov.pl, obligacjeskarbowe.pl, NBP – podaj linki): pasek pensji (UoP, zlecenie, dzieło, JDG liniowy/ryczałt, PPK, ulga dla młodych, KUP, progi), Belka, obligacje (EDO, COI, ROR/DOR, opłata za wcześniejszy wykup), limity IKE/IKZE/OKI, ryczałt od najmu, raty równe/malejące. Do każdej reguły: czy kod jest zgodny, czy test w `tests/calc.mjs` to pokrywa. Co się zmieni w kolejnym roku i co trzeba będzie zaktualizować (lista „na styczeń”) – jeśli poprzedni audyt miał taką listę, sprawdź, co z niej już zrobiono, i przenieś tylko resztę.

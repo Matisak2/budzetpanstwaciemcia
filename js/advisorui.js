@@ -40,7 +40,8 @@ export function allocH(owner){const A=allocNow(owner),R=realNow(owner),all=clsAl
     h+=`<div class="dwrap">${donutSvg(segs,zl0(tot),'pracuje')}<div class="arows">
       ${R.work.value?`<button class="arow" onclick="advGrp('real')"><i style="background:${AGRP.real.c}"></i><span class="an">🏠 Nieruchomości</span><span class="num">${zl0(R.work.net)}</span><em class="num">${pct(Math.max(0,R.work.net),tot)}</em><span class="ar">›</span></button>`:''}
       <button class="arow" onclick="advGrp('assets')"><i style="background:${AGRP.stock.c}"></i><span class="an">📈 Aktywa</span><span class="num">${zl0(A.total)}</span><em class="num">${pct(A.total,tot)}</em><span class="ar">›</span></button>${homeH(R)}</div></div>
-      <div class="mini">Razem z domem: <b style="color:var(--fg)">${zl0(tot+R.home.net)}</b>. Proporcje liczę z tego, co pracuje – bez mieszkania, w którym mieszkacie.</div>`;
+      <div class="mini">„Pracuje” = to, co zarabia, bez mieszkania, w którym mieszkacie – z tego liczę proporcje. Z domem: <b style="color:var(--fg)">${zl0(tot+R.home.net)}</b>.
+        Bez kont bieżących, PPK i długów – całość to „🧾 Cały majątek” w 👛 Kontach.</div>`;
     const P=planFor(owner);if(P?.real!=null&&tot>0){const now=Math.max(0,R.work.net)/tot*100,lo=Math.max(0,P.real-10),hi=Math.min(100,P.real+10);
       h+=`<div class="mini">🎯 Nieruchomości ${now.toFixed(0)}% · plan ${lo}–${hi}%${now<lo?' – poniżej planu: na zakup przyjdzie czas, gdy będzie Was stać (🧭 Doradca → 🎯 Cele → „Czy stać Was na zakup?”)':now>hi?' – ponad plan: nowe pieniądze kierujcie do aktywów, mieszkania nie sprzedajemy':' ✓'}</div>`}}
   else if(lvl=='real'){h+=`<button class="btn sm" style="align-self:flex-start" onclick="advGrp()">‹ Wróć</button><div class="r1"><b>🏠 Nieruchomości</b><span class="num">netto ${zl0(R.work.net+R.home.net)}</span></div>`;
@@ -418,7 +419,9 @@ export function goalsPageH(){const who=S.who,A=ankOf(who),W=advW().ank||{},ctx=a
 /* ======================= D6: 🌡️ termometr i przypomnienia ======================= */
 const thermoNow=()=>thermoP(S.market?.thermo,mkt(),{today:td(),rule:ankOf(S.who).q61});
 function thermoH(){const T=thermoNow(),A=ankOf(S.who),pc=v=>String(v).replace('.',',');let b='';
-  b+=T.stock?`<div class="mini">📈 <b>Akcje świata</b> (VWCE${T.stock.cur=='PLN'?', w złotych':', w euro'}): ${pc(T.stock.dd)}% od szczytu z ${dmy(T.stock.peakD)}, ${T.stock.vs>=0?'+':''}${pc(T.stock.vs)}% względem średniej z 3 lat.</div>`:`<div class="mini">📈 Akcje: automat zbiera historię ceny funduszu świata (${T.n} dni) – termometr ruszy, gdy będzie jej więcej.</div>`;
+  b+=T.stock?`<div class="mini">📈 <b>Akcje świata</b> (VWCE, w euro): ${pc(T.stock.dd)}% od szczytu z ${dmy(T.stock.peakD)}, ${T.stock.vs>=0?'+':''}${pc(T.stock.vs)}% względem średniej z 3 lat.
+    W złotych wynik może być trochę inny –
+    zmiany kursu złotego widać niżej („Złoty”).</div>`:`<div class="mini">📈 Akcje: automat zbiera historię ceny funduszu świata (${T.n} dni) – termometr ruszy, gdy będzie jej więcej.</div>`;
   if(T.bond)b+=`<div class="mini">🧾 <b>Obligacje</b>: EDO dziś ${pc(T.bond.first)}% w 1. roku, potem inflacja + ${pc(T.bond.real)} pkt (inflacja ${pc(T.bond.infl)}%). Obligacje detaliczne kupuje się zawsze po 100 zł – nie mają „złego momentu”.</div>`;
   if(T.gold)b+=`<div class="mini">🥇 <b>Złoto</b>: realna stopa (NBP − inflacja) ${T.gold.real>=0?'+':''}${pc(T.gold.real)} pkt${T.gold.real>2?' – wysoka, złoto zwykle ma wtedy pod górkę':T.gold.real<0?' – ujemna, dla złota to zwykle sprzyjające tło':''}.</div>`;
   if(T.pln)b+=`<div class="mini">💵 <b>Złoty</b>: dolar ${pc(T.pln.usd)} zł, ${T.pln.vs>=0?'+':''}${pc(T.pln.vs)}% względem średniej z ${T.pln.n} dni.</div>`;

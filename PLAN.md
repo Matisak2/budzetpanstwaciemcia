@@ -280,3 +280,12 @@ Decyzje Matiego: spłaty i cele; drobne do Wolne; spłacone → do Wolne; „Roz
 - [x] 🎯 cel może mieć konto („Zbieracie na koncie”); cele bez konta bez zmian
 - [x] ⇄ Przesuń i ✨ Rozdziel wolne bez przelewu, z „Cofnij”; spłacona pożyczka oddaje kopertę do Wolne; ostrzeżenie, gdy koperty > saldo
 - [x] Pomoc, Co nowego v78, demo (cel na koncie), robot (calc, flows, ekran okienka konta)
+
+## Etap Y1. Po przeglądzie 29.11.2026 (Mati: „zmienić 1–4, dodać 2 i 3”)
+- [x] 👛 Trzy „majątki” z własnymi nazwami: „Na kontach” (duża liczba w Kontach), „🧾 Cały majątek” (konta + nieruchomości i aktywa − długi + pożyczone innym), „Pracuje” na kole (bez domu, z odesłaniem do Kont)
+- [x] 🧾 Zasady 2027: limit ZUS wg roku (300 990 zł), JDG 2027 (pełny 6 019,80, preferencyjny 1 485, zdrowotna min. 445,50 od lutego); brakuje jeszcze ryczałtu – zdrowotna i limitu odliczenia na liniowym → „Na dziś” w styczniu mówi, czego brakuje (`RULES_OPEN`), wtedy uzupełnić i `RULES_YEAR` = 2027
+- [x] 📚 `CLAUDE.md` krótki (zasady + mapa, ok. 9 kB), szczegóły bez zmian w `ARCHITEKTURA.md`
+- [x] 🌡️ Termometr uczciwie w euro (wersja „w zł” nigdy by się nie włączyła)
+- [x] 🔍 Lupa z sumą: wydane (po zwrotach), w tym roku, w tym miesiącu, wpłynęło, od kiedy
+- [x] 🗓️ Wypłata w święto → dzień roboczy przed (jak w weekend)
+- Czeka: zrzut „📊 Czego używamy” w połowie grudnia (wtedy decyzje o schowaniu części Doradcy, Wrapped + Podsumowanie roku, kaskadzie, krótszym Budżecie); kopia ze zdjęciami co kwartał i „paragon → kwota” – na razie nie

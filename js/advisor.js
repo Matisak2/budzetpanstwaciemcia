@@ -404,10 +404,10 @@ export function costsP(rows,hold,fundPct){const out=[];for(const r of rows){if(r
 /* ======================= D6: 🌡️ termometr, reguła na spadki, przypomnienia ======================= */
 /* facts only, three steps (plan 7): stocks – the whole-world fund vs its peak and its 3-year average; bonds – EDO vs inflation; gold – real NBP rate;
    złoty – USD now vs its average. Influences only: tranches of big purchases and the own rule for drops – never whether to follow the plan. */
-/* 🌡️ in złoty: each EUR price × the EUR rate of that day (or the last one before) – what a Polish investor really sees; without enough rates in EUR */
+/* 🌡️ stocks in euro, as the fund is quoted (Mati 29.11: „uczciwie”) – the automat has exchange rates only from its first day, not 5 years back,
+   so a złoty version would never start; the złoty is shown on its own line („Złoty” – the dollar vs its average) */
 export function thermoP(th,rates,{today,rule}={}){const raw=Object.entries(th?.d||{}).filter(([d,p])=>p>0&&(!today||d<=today)).sort((a,b)=>a[0].localeCompare(b[0])),out={n:raw.length};
-  const F=Object.entries(th?.fx||{}).filter(([,v])=>v?.EUR>0).sort((a,b)=>a[0].localeCompare(b[0]));let pts=raw,cur='EUR';
-  if(F.length&&F[0][0]<=(raw[0]?.[0]||'')&&F.length>=raw.length*0.8){let j=0;pts=raw.map(([d,p])=>{while(j+1<F.length&&F[j+1][0]<=d)j++;return[d,p*F[j][1].EUR]});cur='PLN'}
+  const pts=raw,cur='EUR';
   if(pts.length>=60){const last=pts.at(-1),peak=pts.reduce((m,x)=>x[1]>m[1]?x:m),from3=addDays(last[0],-3*365),L3=pts.filter(x=>x[0]>=from3),avg=L3.reduce((s,x)=>s+x[1],0)/L3.length;
     const dd=Math.round((last[1]/peak[1]-1)*1000)/10,vs=Math.round((last[1]/avg-1)*1000)/10;
     out.stock={p:last[1],d:last[0],peak:peak[1],peakD:peak[0],dd,vs,cur,lvl:dd<=-20?'sale':dd>-3&&vs>25?'hot':'calm'}}

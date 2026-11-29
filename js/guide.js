@@ -1,7 +1,7 @@
 /* Bailey & Ivo as guides: what they say on the Budget screen, on special days, after treats, in the first-steps tour and in "Co nowego".
    Bailey – calm guardian of savings (bills, plan, safety cushion, deadlines). Ivo – cheerful foodie and party cat (goals, coins, celebrations).
    {n} in a text = the name of the person using this phone. */
-import {zl0} from './util.js';
+import {easter,zl0} from './util.js';
 import {factOfDay} from './facts.js';
 
 /* how many cats on this phone: lots (pictures + jokes), few (pictures, only useful messages), off (no pictures) */
@@ -12,9 +12,6 @@ const B='Bailey',I='Ivo';
 const fill=(t,c)=>t.replace(/\{n\}/g,c.name).replace(/\{eś\}/g,c.name=='Wercia'?'aś':'eś');
 const md=d=>d.slice(5);
 const pickBy=(n,a)=>a[Math.abs(n)%a.length];
-/* Easter Sunday (Gregorian computus) as MM-DD */
-function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;
-  return String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0')}
 /* the default picture for ordinary days follows the season */
 function seasonScene(today){const m=+today.slice(5,7);return m==12||m<=2?'winter':m<=5?'spring':m<=8?'summer':'autumn'}
 
@@ -162,4 +159,4 @@ export const TOUR=n=>[
 ];
 /* ⚡ the number of the newest „Co nowego” entry – the entries themselves (NEWS) and the guide (HELP) are in help.js, loaded only when
    needed (C2: ~41 kB gzip less at the start). A new entry in NEWS → raise this number too (the robot checks NEWS[0].v == NEWS_V). */
-export const NEWS_V=78;
+export const NEWS_V=79;

@@ -1,10 +1,10 @@
 /* 🔔 „Na dziś” and the tidiness guard – pure functions shared by the app and the GitHub automat (no DOM, no Firebase).
    D = {cfg, tx (live entries), slips, hold, debts, market, backup, hraw}; every item says whom it concerns (who: 'Mati'|'Wercia'|null = both)
    and where a tap leads (go: {a:'fixed'|'slip'|'pay'|'add'|'year'|'rem'|'lent'|'owe'|'rata'|'inst'|'tr'|'sav'|'limits'|'backup'|'automat'|'tx'|'acc', ...}). */
-import {MN,MNG,addDays,addMonths,daysIn,money,p2,zl,plu,dmy,plDay} from './util.js';
+import {MN,MNG,addDays,addMonths,daysIn,money,offDay,p2,zl,plu,dmy,plDay} from './util.js';
 import {NEG_GRPS,forOpenP,balance,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,subsMap,ownerOf,yearDueIn,subsReviewP,isSal} from './logic.js';
 import {BONDS,IICON,addM,limitOf,paidInYear,wrapOf,yearPlan,yearDue,LIMITS,intOf,intPeriod,intCalc,intTax,intRate} from './inv.js';
-import {calcNet,RULES_YEAR,suggest,youngKind,youngUntil} from './pay.js';
+import {calcNet,RULES_OPEN,RULES_YEAR,suggest,youngKind,youngUntil} from './pay.js';
 import {assetOldP} from './advisor.js';
 export {ownerOf};
 const person=o=>o=='Mati'||o=='Wercia'?o:null;
@@ -158,7 +158,6 @@ export const CLOSE_STEPS=['bank','prev','casc','plan','goals'];
 /* 💼 pay days – learned from the salaries entered (paski), so nothing has to be set up.
    A salary entry = an income from a payslip (slip = source id) or from the fixed income linked to the source (incM.fixed). */
 export const salaryTxP=(cfg,t)=>(cfg?.incs||[]).some(s=>isSal(s,t));
-const isWknd=iso=>{const w=new Date(iso+'T12:00:00').getDay();return w==0||w==6};
 const firstSal=(tx,src,ym)=>{let d='';for(const t of inPeriod(tx,ym))if(isSal(src,t)&&(!d||t.date<d))d=t.date;return d};
 /* the usual day of one source from the 3 months before ym: „end” when it always came in the last 3 days of the month, otherwise the middle value
    (a salary moved to Friday by a weekend does not change it); no salary yet → the day typed at the source; nothing → null */
@@ -174,14 +173,14 @@ export function payPatternP(tx,src,ym){const D=[];for(let k=1;k<=3;k++){const m=
       if(+src.day>0&&+src.day<31&&D.every(x=>x.d==Math.min(+src.day,x.L)||x.d<x.L))return{day:+src.day}}
     return{end:true}}
   const v=D.map(x=>x.d).sort((a,b)=>a-b);return{day:v[Math.floor(v.length/2)]}}
-/* the expected pay date of one source in ym: the real one when it already came, otherwise from the pattern (a weekend → the Friday before) */
+/* the expected pay date of one source in ym: the real one when it already came, otherwise from the pattern (a weekend or a holiday → the working day before) */
 /* nom = the usual day of the month (before the weekend shift) – the closed month is decided by it, so a pay on Sunday the 20th moved to Friday
    the 18th, or a pay on the 1st that came on the 31st before, still belongs to its own month. The real salary is looked for ±10 days around
    the expected day (also in the month before), not only inside ym. */
 const salIn=(tx,src,from,to)=>{let d='';for(const m of new Set([from.slice(0,7),to.slice(0,7)]))for(const t of inPeriod(tx,m))if(isSal(src,t)&&t.date>=from&&t.date<=to&&(!d||t.date<d))d=t.date;return d};
 export function payDateP(tx,src,ym){const p=payPatternP(tx,src,ym);
   if(!p){const real=firstSal(tx,src,ym);return real?{date:real,real:true,nom:+real.slice(8)}:null}
-  const nd=p.end?daysIn(ym):Math.min(p.day,daysIn(ym)),nom=ym+'-'+p2(nd);let d=nom;while(isWknd(d))d=addDays(d,-1);
+  const nd=p.end?daysIn(ym):Math.min(p.day,daysIn(ym)),nom=ym+'-'+p2(nd);let d=nom;while(offDay(d))d=addDays(d,-1); /* a weekend or a holiday → the working day before (Mati 29.11) */
   const real=salIn(tx,src,addDays(d,-10),addDays(nom,10));return real?{date:real,real:true,nom:nd}:{date:d,real:false,nom:nd}}
 /* a person's earliest pay day in ym (from all their income sources); null = no sources */
 export function paydayP(cfg,tx,who,ym){let best=null;for(const s of (cfg?.incs||[]).filter(s=>s.who==who)){const p=payDateP(tx,s,ym);if(p&&(!best||p.date<best.date))best={...p,src:s.id}}return best}
@@ -291,7 +290,8 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
     out.push({key,icon:'📄',text:n>=0?`„${f.name}” – umowa kończy się ${n?'za '+n+' '+plu(n,'dzień','dni','dni'):'dziś'} (${dmy(f.until)}). Dobry moment, żeby porównać oferty albo negocjować cenę.`:`„${f.name}” – umowa skończyła się ${dmy(f.until)}. Nowa umowa? Wpisz jej koniec w opłacie stałej.`,
       go:{a:'fixEdit',id:f.id},label:'Zobacz',k:'umowa',n,later:n>14,who:person(fixedWho(cfg,f)),quiet:!(n>=59||n==30||n==7||n==0)})}
   /* 🧾 a new year: the payslip rules (ZUS limit, tax thresholds – the „Podpowiedz z brutto” estimate) are from an earlier year – ask for an update (January–February) */
-  if(mo<=2&&+y>RULES_YEAR&&(cfg.incs||[]).length){const key='rules:'+y;if(!hraw?.checkIgnore?.[key])out.push({key,icon:'🧾',text:`Nowy rok ${y}: zasady pensji w aplikacji (limit ZUS, progi podatku, „Podpowiedz z brutto”) są jeszcze z ${RULES_YEAR}. Poproś Claude o aktualizację na ${y}.`,go:{a:'pay'},label:'Pensje',k:'rules',who:TECH,quiet:mo>1||+today.slice(8)>3})}
+  if(mo<=2&&+y>RULES_YEAR&&(cfg.incs||[]).length){const key='rules:'+y;if(!hraw?.checkIgnore?.[key])out.push({key,icon:'🧾',text:RULES_OPEN[y]?`Nowy rok ${y}: limit ZUS i składki JDG są już na ${y}. Brakuje jeszcze: ${RULES_OPEN[y]}. Poproś Claude o uzupełnienie.`
+  :`Nowy rok ${y}: zasady pensji w aplikacji (limit ZUS, progi podatku, „Podpowiedz z brutto”) są jeszcze z ${RULES_YEAR}. Poproś Claude o aktualizację na ${y}.`,go:{a:'pay'},label:'Pensje',k:'rules',who:TECH,quiet:mo>1||+today.slice(8)>3})}
   if(mo==1)for(const w of ['Mati','Wercia']){const p=pitSummaryP(cfg,tx,String(+y-1),w,hraw);if(p.n||p.ikze.length)add('🧾',`${w}: zestawienie ulg do PIT za ${+y-1} jest gotowe.`,{a:'pit',y:String(+y-1)},'Pokaż','',w,{later:true})}
   /* 📅 a yearly expense to pay: about 14 days before its date, also when the envelope is full; „Załatwione” = paid some other way */
   for(const it of cfg.years||[]){const p=yearPayP(it,tx,today);if(!p)continue;const key='yearpay:'+it.id+':'+p.m;if(hraw?.checkIgnore?.[key])continue;const fill=ys?.list.find(x=>x.it.id==it.id)?.fill;

@@ -3,9 +3,9 @@
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
 import {rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
-import {offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
+import {findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
-import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay} from '../js/util.js';
+import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday} from '../js/util.js';
 import fs from 'node:fs';
 import {greeting} from '../js/guide.js';
 import {factOfDay,FACTS} from '../js/facts.js';
@@ -30,6 +30,10 @@ const N=' ';
   eq('UoP – próg 32%',suggest(src,sl,{brutto:0,base:11900000}).tax,218100);
   // limit 30-krotności: do limitu (282 600 zł) zostało 2 600 zł → emerytalna i rentowa tylko od 2 600 zł, chorobowa od całości: 253,76 + 39 + 245
   eq('UoP – limit 30-krotności',suggest(src,sl,{brutto:28000000,base:0}).zus,53776);
+  // 2027: limit 300 990 zł – do limitu zostało 2 600 zł przy 298 390 zł w roku; ta sama kwota w 2026 jest już ponad limitem (tylko chorobowa 245 zł)
+  eq('UoP – limit 30-krotności 2027',suggest(src,sl,{brutto:29839000,base:0,ym:'2027-11'}).zus,53776);
+  eq('UoP – ponad limit 2026',suggest(src,sl,{brutto:29839000,base:0,ym:'2026-11'}).zus,24500);
+  eq('UoP – limit 2028 = ostatni znany (2027)',suggest(src,sl,{brutto:29839000,base:0,ym:'2028-11'}).zus,53776);
   // PPK 2% / 1,5%: moje 200 zł, pracodawcy 150 zł – wpłata pracodawcy podnosi podstawę podatku
   const p=suggest({kind:'uop',ppk:true},sl);eq('PPK – moje',p.ppkOwn,20000);eq('PPK – pracodawcy',p.ppkEmp,15000);eq('PPK – podstawa',p.base,852900);
   // dzieło 1 000 zł, koszty 20%: podstawa 800 zł, podatek 12% = 96 zł
@@ -41,6 +45,10 @@ const N=' ';
   {let z=jdgZus({zusVar:'full'},'2026-03');eq('ZUS pełny – społeczne',z.soc,164982);eq('ZUS pełny – Fundusz Pracy',z.fp,13847);
    z=jdgZus({zusVar:'full',zusChor:true},'2026-03');eq('ZUS pełny z chorobowym',z.soc+z.fp,192676);
    z=jdgZus({zusVar:'pref'},'2026-03');eq('ZUS preferencyjny',z.soc+z.fp,42086);z=jdgZus({zusVar:'pref',zusChor:true},'2026-03');eq('ZUS preferencyjny z chorobowym',z.soc,45618);
+   // 2027: pełny 6 019,80 × 19,52% = 1 175,06 + 8% 481,58 + 1,67% 100,53 = 1 757,17, FP 147,49; preferencyjny 1 485 zł → 289,87 + 118,80 + 24,80 = 433,47
+   z=jdgZus({zusVar:'full'},'2027-03');eq('ZUS pełny 2027',[z.soc,z.fp],[175717,14749]);eq('ZUS preferencyjny 2027',jdgZus({zusVar:'pref'},'2027-03').soc,43347);
+   // zdrowotna minimalna 2027: od lutego 9% × 4 950 = 445,50, w styczniu jeszcze 432,54 (z 2026)
+   eq('Zdrowotna minimalna 2027 (luty, styczeń)',['2027-02','2027-01'].map(ym=>suggest({kind:'b2b',taxf:'skala',zusVar:'start'},{comp:[{a:200000}]},{brutto:0,base:0,ym}).health),[44550,43254]);
    z=jdgZus({zusVar:'start'},'2026-03');eq('Ulga na start',z.soc+z.fp,0);eq('Stara kwota ZUS bez wariantu',jdgZus({zusAmt:160000},'2026-03').soc,160000);
    // skala, pełny ZUS, faktura 10 000: dochód 10 000 − 1 649,82 − 138,47 = 8 211,71; zdrowotna 9% = 739,05; podstawa 8 212; podatek 12% = 985,44 − 300 = 685,44 → 685
    let o=suggest({kind:'b2b',taxf:'skala',zusVar:'full'},{comp:[{a:1000000}]},{brutto:0,base:0,ym:'2026-03'});eq('JDG skala – ZUS',o.zus,178829);eq('JDG skala – zdrowotna',o.health,73905);eq('JDG skala – podatek',o.tax,68500);
@@ -447,6 +455,7 @@ const N=' ';
   const has=(d,today)=>todayItems(d,{today,checks:false}).some(x=>x.k=='rules');
   eq('Zasady pensji – styczeń 2027 przypomina',has(D(),'2027-01-05'),true);eq('Zasady pensji – w roku zasad nie przypomina',has(D(),'2026-01-05'),false);
   eq('Zasady pensji – „Załatwione” chowa',has(D({checkIgnore:{'rules:2027':true}}),'2027-01-05'),false);eq('Zasady pensji – w marcu już nie',has(D(),'2027-03-05'),false);
+  eq('Zasady pensji 2027 – mówi, czego brakuje',/Brakuje jeszcze: JDG/.test(todayItems(D(),{today:'2027-01-05',checks:false}).find(x=>x.k=='rules')?.text||''),true);
 }
 
 /* ---------- ⏳ „Na dziś” według pilności: po terminie → dziś → jutro → reszta; daleko = „Wkrótce” ---------- */
@@ -859,6 +868,13 @@ eq('Waluta innej linii notowań: IWDA, EIMI w USD, SWDA w GBP, VWCE w EUR',['IWD
   eq('Wypłata 10. w sobotę → piątek',payDateP(sal('2027-01-08','2027-02-10','2027-03-10'),src,'2027-04'),{date:'2027-04-09',real:false,nom:10});
   // ostatni dzień: 30.11, 31.12, 29.01 (31.01.2027 to niedziela) → koniec miesiąca; 28.02.2027 niedziela → piątek 26.02
   eq('Wypłata na koniec miesiąca, luty',payDateP(sal('2026-11-30','2026-12-31','2027-01-29'),src,'2027-02'),{date:'2027-02-26',real:false,nom:28});
+  // 🇵🇱 święta (Mati 29.11): 11.11.2026 środa → wtorek 10.11; Wigilia 24.12.2026 czwartek (wolna od 2025) → 23.12;
+  // 6. dnia (6.01 to święto → 5.01): Poniedziałek Wielkanocny 6.04.2026 → piątek 3.04 (sobota, niedziela po drodze); 1.01.2027 piątek → czwartek 31.12.2026
+  eq('Wypłata w święto 11.11 → dzień roboczy przed',payDateP(sal('2026-08-11','2026-09-11','2026-10-11'),src,'2026-11'),{date:'2026-11-10',real:false,nom:11});
+  eq('Wypłata w Wigilię → 23.12',payDateP(sal('2026-09-24','2026-10-23','2026-11-24'),src,'2026-12'),{date:'2026-12-23',real:false,nom:24});
+  eq('Wypłata w Poniedziałek Wielkanocny → piątek',payDateP(sal('2026-01-05','2026-02-06','2026-03-06'),src,'2026-04'),{date:'2026-04-03',real:false,nom:6});
+  eq('Wypłata 1. w Nowy Rok → 31.12',payDateP(sal('2026-10-01','2026-11-02','2026-12-01'),src,'2027-01'),{date:'2026-12-31',real:false,nom:1});
+  eq('Święta: Boże Ciało 2026, Wigilia 2024 jeszcze robocza, zwykły dzień',[plHoliday('2026-06-04'),plHoliday('2024-12-24'),plHoliday('2026-06-05')],[true,false,false]);
   // 1. dnia: 1.08.2026 to sobota – pensja przyszła już w piątek 31.07 → to wypłata sierpnia (prawdziwa), zwykły dzień 1
   const one=sal('2026-05-01','2026-06-01','2026-07-01','2026-07-31');
   eq('Wypłata z 1. przesunięta na 31. poprzedniego miesiąca',payDateP(one,src,'2026-08'),{date:'2026-07-31',real:true,nom:1});
@@ -1008,5 +1024,12 @@ eq('Waluta innej linii notowań: IWDA, EIMI w USD, SWDA w GBP, VWCE w EUR',['IWD
   eq('Termometr bez inflacji i stopy',thermoP(null,{},{today:'2026-11-20'}).gold,undefined)}
 { const P=[{who:'Mati',t:'12',ike:{left:300000,has:true},ikze:{left:0}}],a=whereP({amt:1000000,src:'surplus',goal:'plan'},P,{podGap:500000,today:'2026-12-05'});
   eq('„Gdzie wpłacić” nie zmienia danych osób',[P[0].ike.left,JSON.stringify(whereP({amt:1000000,src:'surplus',goal:'plan'},P,{podGap:500000,today:'2026-12-05'}).rows)==JSON.stringify(a.rows)],[300000,true])}
+/* 🔍 suma w lupie: wydatki minus zwroty, przychody osobno, tylko złote, ten rok / ten miesiąc */
+{ const cfg={accs:[{id:'a'},{id:'e',cur:'EUR'}]},T=(id,type,amount,date,x={})=>({id,type,amount,date,acc:'a',...x});
+  const L=[T(1,'exp',10000,'2025-06-01'),T(2,'exp',5000,'2026-11-03'),T(3,'inc',2000,'2026-11-04',{refundOf:'2'}),T(4,'exp',3000,'2026-02-10'),
+    T(5,'inc',90000,'2026-11-10'),T(6,'tr',7000,'2026-11-11'),T(7,'exp',4000,'2026-11-12',{acc:'e'})];
+  const r=findSumP(cfg,L,'2026-11-29');
+  // wydane 100 + 50 − 20 + 30 = 160 zł; w 2026: 50 − 20 + 30 = 60; w listopadzie 30; wpłynęło 900; 5 wpisów od 1.06.2025, 1 w euro
+  eq('Lupa – suma',[r.exp,r.y,r.m,r.inc,r.n,r.from,r.fx],[16000,6000,3000,90000,5,'2025-06-01',1])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

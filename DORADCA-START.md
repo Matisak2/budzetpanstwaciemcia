@@ -5,7 +5,7 @@ Ten plik zastępuje długie rozmowy z 13–14.11.2026, w których powstał plan 
 ## 1. Zanim cokolwiek zrobisz
 1. `git pull origin main`, `git log -5` (zasady wielu okien z `CLAUDE.md`).
 2. Przeczytaj w tej kolejności:
-   - `CLAUDE.md` (architektura, zasady pracy – obowiązują w całości),
+   - `CLAUDE.md` (zasady pracy – obowiązują w całości) i potrzebne części `ARCHITEKTURA.md` (szczegóły modułów i danych),
    - **`DORADCA-plan.md`** – plan; **punkt 0 „Decyzje Matiego” jest nadrzędny** wobec reszty tekstu,
    - `PLAN.md` → „Część 8 – Doradca” (co już odhaczone),
    - `DORADCA-notatki.md` – wiedza merytoryczna (liczby, zasady kont, przykłady do testów). Czytaj sekcje potrzebne w danym etapie; przy liczbach do testów – zawsze stąd, nie z pamięci.
@@ -42,7 +42,7 @@ Ten plik zastępuje długie rozmowy z 13–14.11.2026, w których powstał plan 
 - Wykorzystać istniejące: `pay.js` (próg, ulga dla młodych), `inv.js` (`LIMITS`, `BONDS`, `bondYears`, `OKI_*`, `wrapOf`, `holdAt`, FIRE), `logic.js` (salda, `savFlow`), `isPod` (poduszka), `debts`/`rataP`, automat `market.mjs` (ceny posiadanych instrumentów już są).
 - Każdy etap: `CACHE` +1 w `sw.js`, wpis na początku `NEWS` i w `HELP` (`guide.js`), `USAGE_CAT`, nowy ekran w `SCREENS` (`tests/screens.mjs`), dane przykładowe w `demo/demo.js`, okienko transakcji tylko gdy trzeba (wtedy oba `index.html`), wygląd: pastele, Nunito, zaokrąglenia, jedna przewijana kartka w okienkach.
 - Testy przed wysyłką (lokalnie, jak w `CLAUDE.md` → Testowanie): eslint, `node --check`, `tests/calc.mjs` (dopisz przykłady liczbowe z `DORADCA-notatki.md`, policzone niezależnie), `tests/cache.mjs`, `tests/imports.mjs`, `tests/screens.mjs`.
-- Po etapie: odhacz w `PLAN.md`, dopisz krótko do `CLAUDE.md` (architektura: co robi `advisor.js` itd.), commit z opisem dla innych okien, `git pull --no-rebase`, push na `main`, napisz Matiemu prosto, co sprawdzić w telefonie.
+- Po etapie: odhacz w `PLAN.md`, dopisz krótko do `ARCHITEKTURA.md` (co robi `advisor.js` itd.), commit z opisem dla innych okien, `git pull --no-rebase`, push na `main`, napisz Matiemu prosto, co sprawdzić w telefonie.
 
 ## 4. Kolejność etapów (punkt 10 planu)
 D1a klasy aktywów + lista ETF-ów z analizą + auto-śledzenie + koło „jak jest” → D1b nieruchomości i inne aktywa, główny wykres → D2 ankieta, plan, widełki, kotki przy kole, diagnoza → D3 „gdzie” → D4 „w co” (XTB, transze, zapis porady) → D5 cele (emerytura, mieszkanie, test kryzysu, koszty) → D6 termometr, reguły na spadki, „Na dziś” → D7 piaskownica.

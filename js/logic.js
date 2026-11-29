@@ -56,6 +56,15 @@ export const outProj=cfg=>new Set((cfg.projs||[]).filter(p=>p.inBudget===false).
 /* 🤝 „za kogoś”: an expense paid for someone who gives it back (forWho = who) and its returns (inc with forOf = the expense) stay outside the
    budget – the account balance and 🪙 drobne work as usual. „Nie odda – wlicz do budżetu” (forBud) brings the expense back and its returns
    become ordinary refunds (refundOf). One rule for every place that counts the budget; also projects outside the budget (op = outProj). */
+/* 🔍 the sum of what the search found (Mati 29.11): spent = expenses minus their refunds (also 🤝 returns), came in = other incomes;
+   only złoty accounts (fx = entries in other currencies, left out); this year / this month by `today`; from = the oldest entry */
+export function findSumP(cfg,L,today){const cm=Object.fromEntries((cfg?.accs||[]).map(a=>[a.id,a.cur||'PLN'])),y=today.slice(0,4),m=today.slice(0,7);
+  const r={exp:0,inc:0,n:0,y:0,m:0,from:'',fx:0};
+  for(const t of L){if(t.type!='exp'&&t.type!='inc')continue;if((cm[t.acc]||'PLN')!='PLN'){r.fx++;continue}
+    r.n++;if(!r.from||t.date<r.from)r.from=t.date;
+    if(t.type=='inc'&&!t.refundOf&&!t.forOf){r.inc+=t.amount;continue}
+    const v=t.type=='exp'?t.amount:-t.amount;r.exp+=v;if(t.date.startsWith(y))r.y+=v;if(t.date.startsWith(m))r.m+=v}
+  return r}
 export const offBud=(t,op)=>!!((t.proj&&op?.has(t.proj))||(t.forWho&&!t.forBud)||(t.forOf&&!t.refundOf));
 /* open „za kogoś”: what is still to be given back, oldest first – {t,who,ret,left} */
 export function forOpenP(tx){const L=liveOf(tx),ret={};for(const t of L)if(t.forOf&&t.type=='inc')ret[t.forOf]=(ret[t.forOf]||0)+t.amount;
