@@ -7,7 +7,10 @@ export function pushSlot({hour,today,mode='auto',log={}}){if(mode=='test')return
 export function mailPlan({today,hour,weekday,mode='auto',log={}}){const ym=today.slice(0,7),dom=+today.slice(8),auto=mode=='auto';
   /* a second chance the next day (GitHub sometimes skips a scheduled start, Gmail can fail): Monday after the first Sunday, the 2nd of the month */
   const firstSun=(weekday=='Sun'&&dom<=7)||(weekday=='Mon'&&dom>=2&&dom<=8);
-  return{backup:mode=='test-kopia'||(auto&&firstSun&&hour>=21&&log.backup!=ym),
+  /* 🔍 the month-end backup for Claude's monthly analysis (Mati 11.12): right after midnight on the 1st – the month is closed, so it has everything;
+     a late GitHub start (or a skipped one) still sends it on the 1st or 2nd. The first-Sunday backup is skipped on a day the month-end one went. */
+  const mbak=mode=='test-koniec'||(auto&&dom<=2&&log.mbackup!=ym);
+  return{mbak,backup:mode=='test-kopia'||(auto&&firstSun&&hour>=21&&log.backup!=ym&&log.mbackupAt!=today),
     year:mode=='test-rok'||(auto&&today.slice(5,7)=='01'&&dom<=2&&hour>=9&&hour<14&&log.year!=today.slice(0,4)),
     sum:mode=='test-podsumowanie'||(auto&&dom<=2&&hour>=9&&hour<14&&log.sum!=ym)}}
 /* market.mjs (kursy i ceny): the evening run of a day (from 18:00 Polish time). GitHub sometimes starts scheduled runs many hours late (24–27.11.2026:
