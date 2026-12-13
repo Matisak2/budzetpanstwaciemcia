@@ -10,7 +10,9 @@ export function mailPlan({today,hour,weekday,mode='auto',log={}}){const ym=today
   /* 🔍 the month-end backup for Claude's monthly analysis (Mati 11.12): right after midnight on the 1st – the month is closed, so it has everything;
      a late GitHub start (or a skipped one) still sends it on the 1st or 2nd. The first-Sunday backup is skipped on a day the month-end one went. */
   const mbak=mode=='test-koniec'||(auto&&dom<=2&&log.mbackup!=ym);
-  return{mbak,backup:mode=='test-kopia'||(auto&&firstSun&&hour>=21&&log.backup!=ym&&log.mbackupAt!=today),
+  /* the month-end backup went today or yesterday → no first-Sunday backup, also not as the Monday second chance (1.08.2027 = Sunday; przegląd 13.12) */
+  const y=new Date(today+'T12:00:00Z');y.setUTCDate(y.getUTCDate()-1);const fresh=log.mbackupAt==today||log.mbackupAt==y.toISOString().slice(0,10);
+  return{mbak,backup:mode=='test-kopia'||(auto&&firstSun&&hour>=21&&log.backup!=ym&&!fresh),
     year:mode=='test-rok'||(auto&&today.slice(5,7)=='01'&&dom<=2&&hour>=9&&hour<14&&log.year!=today.slice(0,4)),
     sum:mode=='test-podsumowanie'||(auto&&dom<=2&&hour>=9&&hour<14&&log.sum!=ym)}}
 /* market.mjs (kursy i ceny): the evening run of a day (from 18:00 Polish time). GitHub sometimes starts scheduled runs many hours late (24–27.11.2026:

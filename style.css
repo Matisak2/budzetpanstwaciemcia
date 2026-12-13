@@ -513,6 +513,10 @@ details.info .mini{background:var(--surface-2);border-radius:12px;padding:8px 10
 .coin[aria-pressed=false]{background:#fff;border-style:dashed;border-color:#e7d9a6;color:#a8a29e}
 .coin[aria-pressed=false] .cn{filter:grayscale(1);opacity:.5}
 .coin[aria-pressed=false] .ck{background:#fff;border-color:#d6d3d1}
+.coin.once{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.coin.once .ck{border-color:#fb923c;background:#fed7aa;color:#9a3412}
+.coin.once[aria-pressed=false]{background:#fff;border-color:#f3dcc4;color:#a8a29e}
+.coin.once[aria-pressed=false] .ck{background:#fff;border-color:#d6d3d1}
 .tx .coinl{font-size:12px;font-weight:700;color:#a16207;margin-top:2px}
 
 /* 🌍 currencies */

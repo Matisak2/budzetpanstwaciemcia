@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Budżet M&amp;W">
 <title>Budżet M&amp;W</title>
+<meta name="robots" content="noindex"><!-- private app: the login page stays out of search engines -->
 <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" crossorigin><!-- crossorigin: the service worker can keep it for offline (an opaque answer is not cached) -->
@@ -79,6 +80,7 @@
   <label class="fld" id="mprojWrap" hidden><span>🏷️ Projekt</span><select id="mproj"></select></label>
   <div class="g2" id="mcarWrap" hidden><label class="fld"><span>⛽ Litry</span><input id="mlit" inputmode="decimal" placeholder="opcjonalnie" autocomplete="off"></label><label class="fld"><span>Licznik (km)</span><input id="modo" inputmode="numeric" placeholder="opcjonalnie" autocomplete="off"></label></div>
   <div class="fld" id="mforWrap" hidden><span>🤝 Za kogoś <small class="mini">– nie liczy się do budżetu, ta osoba odda</small></span><input id="mfor" list="mforL" placeholder="Kto odda? np. Tata" autocomplete="off"><datalist id="mforL"></datalist></div>
+  <button type="button" class="coin once" id="monce" aria-pressed="false" hidden></button>
   <div class="fld" id="mulgaWrap" hidden><span>🧾 Ulga w PIT</span><select id="mulga"></select><small class="mini" id="mulgaHint" hidden></small></div>
   <div class="fld" id="mphWrap" hidden><span>📷 Zdjęcia paragonu</span><div id="mph" class="phs"></div><small class="mini" id="mphHint"></small></div>
   <input type="file" id="mphIn" accept="image/*" multiple hidden>

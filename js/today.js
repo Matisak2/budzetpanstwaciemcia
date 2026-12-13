@@ -2,7 +2,7 @@
    D = {cfg, tx (live entries), slips, hold, debts, market, backup, hraw}; every item says whom it concerns (who: 'Mati'|'Wercia'|null = both)
    and where a tap leads (go: {a:'fixed'|'slip'|'pay'|'add'|'year'|'rem'|'lent'|'owe'|'rata'|'inst'|'tr'|'sav'|'limits'|'backup'|'automat'|'tx'|'acc', ...}). */
 import {MN,MNG,addDays,addMonths,daysIn,money,offDay,p2,zl,plu,dmy,plDay} from './util.js';
-import {NEG_GRPS,forOpenP,balance,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,subsMap,ownerOf,yearDueIn,subsReviewP,isSal} from './logic.js';
+import {NEG_GRPS,forOpenP,untilOf,balance,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,subsMap,ownerOf,yearDueIn,subsReviewP,isSal} from './logic.js';
 import {BONDS,IICON,addM,limitOf,paidInYear,wrapOf,yearPlan,yearDue,LIMITS,intOf,intPeriod,intCalc,intTax,intRate} from './inv.js';
 import {calcNet,RULES_OPEN,RULES_YEAR,suggest,youngKind,youngUntil} from './pay.js';
 import {assetOldP} from './advisor.js';
@@ -284,11 +284,16 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
   for(const x of assetOldP(hraw?.assetM,today))add('🏠',`Czas na nową wycenę: ${x.name} (ostatnia ${dmy(x.valAt)}). Wpisz ostrożnie – najniższa z kilku wycen minus ok. 5%.`,{a:'asset',id:x.id},'Wyceń','',person(x.owner||'Wspólne'),{quiet:true});
   for(const t of tx){if(!t.war||t.type!='exp'||t.war<today)continue;const n=dd(today,t.war);
     if(n<=30)add('🛡️',`Gwarancja kończy się ${n?'za '+n+' '+plu(n,'dzień','dni','dni'):'dziś'}: ${t.note||subsMap(cfg)[t.sub]?.name||'zakup'} (${dmy(t.war)}). Coś nie działa? To ostatni moment na reklamację.`,{a:'tx',id:t.id},'Zobacz','',person(t.who),{n,later:n>7})}
-  /* 📄 contract end of a fixed payment (internet, phone, insurance…): from 2 months before the end until a month after.
-     In „Na dziś” every day until „Załatwione”; a phone notification only on a few days (quiet on the rest). */
-  for(const f of cfg.fixed||[]){if(!f.until||f.kind=='inc')continue;const key='umowa:'+f.id+':'+f.until;if(hraw?.checkIgnore?.[key])continue;const n=dd(today,f.until);if(n>61||n<-31)continue;
-    out.push({key,icon:'📄',text:n>=0?`„${f.name}” – umowa kończy się ${n?'za '+n+' '+plu(n,'dzień','dni','dni'):'dziś'} (${dmy(f.until)}). Dobry moment, żeby porównać oferty albo negocjować cenę.`:`„${f.name}” – umowa skończyła się ${dmy(f.until)}. Nowa umowa? Wpisz jej koniec w opłacie stałej.`,
-      go:{a:'fixEdit',id:f.id},label:'Zobacz',k:'umowa',n,later:n>14,who:person(fixedWho(cfg,f)),quiet:!(n>=59||n==30||n==7||n==0)})}
+  /* 📄 contract end of a fixed payment (internet, phone, insurance…): from 2 months before the end; after the end – the question below.
+     In „Na dziś” every day until „Załatwione” / the answer; a phone notification only on a few days (quiet on the rest). */
+  for(const f of cfg.fixed||[]){const u=untilOf(f,today);if(!u||f.kind=='inc')continue;const n=dd(today,u),key='umowa:'+f.id+':'+u;
+    if(n>61||hraw?.checkIgnore?.[key])continue;const who=person(fixedWho(cfg,f));
+    /* the contract has ended: ask once whether the payment goes on (extended, renews itself, no fixed term) or the contract was cancelled
+       – until answered the payment still counts everywhere (app, e-mail); the question stays until answered (przegląd 13.12) */
+    if(n<0){out.push({key,icon:'📄',text:`„${f.name}” – umowa skończyła się ${dmy(u)}. Dalej płacicie tę opłatę (${money(f.amount,cm[f.acc])}), czy umowa jest rozwiązana?`,
+      go:{a:'umowaEnd',id:f.id},label:'Odpowiedz',k:'umowa',n,who,quiet:!(n==-1||n==-7||n==-30)});continue}
+    out.push({key,icon:'📄',text:`„${f.name}” – umowa ${f.renew=='y'?'przedłuży się sama':'kończy się'} ${n?'za '+n+' '+plu(n,'dzień','dni','dni'):'dziś'} (${dmy(u)}). Dobry moment, żeby porównać oferty albo negocjować cenę.`,
+      go:{a:'fixEdit',id:f.id},label:'Zobacz',k:'umowa',n,later:n>14,who,quiet:!(n>=59||n==30||n==7||n==0)})}
   /* 🧾 a new year: the payslip rules (ZUS limit, tax thresholds – the „Podpowiedz z brutto” estimate) are from an earlier year – ask for an update (January–February) */
   if(mo<=2&&+y>RULES_YEAR&&(cfg.incs||[]).length){const key='rules:'+y;if(!hraw?.checkIgnore?.[key])out.push({key,icon:'🧾',text:RULES_OPEN[y]?`Nowy rok ${y}: limit ZUS i składki JDG są już na ${y}. Brakuje jeszcze: ${RULES_OPEN[y]}. Poproś Claude o uzupełnienie.`
   :`Nowy rok ${y}: zasady pensji w aplikacji (limit ZUS, progi podatku, „Podpowiedz z brutto”) są jeszcze z ${RULES_YEAR}. Poproś Claude o aktualizację na ${y}.`,go:{a:'pay'},label:'Pensje',k:'rules',who:TECH,quiet:mo>1||+today.slice(8)>3})}

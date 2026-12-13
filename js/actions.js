@@ -195,6 +195,8 @@ export async function editFixed(fid,kind,pre){if(guard())return;
     {id:'c',label:inc?'Wpływa na konto':'Płacone z konta',type:'select',value:f?.acc||S.cfg.accs.find(a=>a.grp=='cur')?.id,options:accOpts()}];
   fields.push({id:'wh',label:'👥 Dotyczy',type:'select',value:f?.who||'',options:[['','Jak konto'],['Mati','Mati'],['Wercia','Wercia'],['Wspólne','Wspólne']]});
   if(!inc)fields.push({id:'u',label:'📄 Umowa do (opcjonalnie) – przypomnę 2 miesiące wcześniej',type:'date',value:f?.until||''});
+  if(!inc)fields.push({id:'rn',label:'📄 Po końcu umowy',type:'select',value:f?.renew||'',
+    options:[['','Zapytaj mnie, czy dalej płacimy'],['y','Przedłuża się sama co rok – liczę dalej']]});
   if(!inc&&debtList('owe').length)fields.push({id:'db',label:'🔻 Spłata zobowiązania',type:'select',value:f?.debt||'',options:[['','— nie —'],...debtList('owe').map(d=>[d.id,d.name])]});
   if(inc){fields.push({id:'v',label:'Kwota co miesiąc',type:'select',value:f?.vary?'1':'0',options:[['0','Podpowiadaj ostatnią kwotę'],['1','Zawsze inna – wpisuję od zera']]});
     fields.push({id:'nj',label:'🏠 Najem – przypominać o ryczałcie (8,5%)?',type:'select',value:f?.najem||'',options:[['','Nie'],['m','Tak – co miesiąc (do 20. następnego miesiąca)'],['q','Tak – co kwartał (do 20. po kwartale)']]});
@@ -208,10 +210,24 @@ export async function editFixed(fid,kind,pre){if(guard())return;
   if(amount<=0&&!(inc&&r.v=='1'))return toast('Podaj kwotę większą od zera','bad');
   if(day<1||day>31)return toast('Dzień miesiąca musi być od 1 do 31','bad');
   if(!r.s)return toast('Wybierz pozycję budżetu','bad');
-  const body={id:f0?.id||'f'+rid(),name:r.n.trim(),amount,day,sub:r.s,acc:r.c,kind,who:r.wh||''};if(!inc){body.debt=r.db||'';body.until=isDate(r.u)?r.u:''}
+  const body={id:f0?.id||'f'+rid(),name:r.n.trim(),amount,day,sub:r.s,acc:r.c,kind,who:r.wh||''};if(!inc){body.debt=r.db||'';body.until=isDate(r.u)?r.u:'';body.renew=body.until&&r.rn=='y'?'y':''}
   if(inc){body.vary=r.v=='1';body.ppk=r.p||'';body.najem=r.nj||''}
   let tgt=f0;if(f0)Object.assign(f0,body);else{tgt=body;S.cfg.fixed.push(body)}
   render();saveFixed(tgt)}
+/* 📄 the contract of a fixed payment has ended (🔔 Na dziś, przegląd 13.12): still paying – a new end date, renews itself every year or no fixed
+   term any more; cancelled – the payment stops counting (removed from 📌 Stałe, entries already booked stay; „Cofnij” brings it back) */
+export async function umowaEnd(fid){if(guard())return;const f=(S.cfg.fixed||[]).find(x=>x.id==fid);if(!f)return toast('Tej opłaty już nie ma');
+  const r=await ask({title:`📄 ${f.name}`,text:`Umowa skończyła się ${dmy(f.until)}. Co dalej z tą opłatą (${am(f.amount,f.acc)} miesięcznie)?`,fields:[
+    {id:'k',label:'Dalej płacimy?',type:'select',value:'ext',options:[['ext','Tak – nowa umowa do dnia (niżej)'],['auto','Tak – przedłuża się sama co rok'],
+      ['open','Tak – teraz bez końca umowy'],['end','Nie – umowa rozwiązana, nie liczę już tej opłaty']]},
+    {id:'d',label:'Nowa umowa do (przy „nowa umowa”)',type:'date',value:''}],ok:'Zapisz'});
+  if(!r)return;
+  if(r.k=='end'){if(!await ask({title:'Usunąć opłatę stałą?',text:`${f.name}\nNie będzie liczona w planie, w „Na dziś” ani w mailu. Wpisy już zapisane w rejestrze zostaną.`,ok:'Usuń',danger:true}))return;
+    const keep=clone(f);S.cfg.fixed=S.cfg.fixed.filter(x=>x.id!=fid);render();delFixedDb(fid);
+    return toast('Usunięto „'+f.name+'”','',{label:'Cofnij',fn:()=>{if(S.cfg.fixed.some(x=>x.id==keep.id))return;S.cfg.fixed.push(keep);render();saveFixed(keep)}})}
+  if(r.k=='ext'&&!(isDate(r.d)&&r.d>td()))return toast('Wpisz datę końca nowej umowy (w przyszłości)','bad');
+  f.until=r.k=='ext'?r.d:r.k=='auto'?f.until:'';f.renew=r.k=='auto'?'y':'';render();saveFixed(f);
+  toast(r.k=='auto'?'Zapisane – umowa przedłuża się sama, przypomnę przed kolejnym końcem':r.k=='ext'?'Zapisane – przypomnę 2 miesiące przed końcem':'Zapisane – opłata liczy się dalej')}
 /* 🔁 a fixed transfer: to savings, but also to the shared account, the other person's account or a sub-account (only transfers to savings count as „odłożone”) */
 export async function editFixedTr(f,pre){const p=f||pre||null,savs=S.cfg.accs.filter(a=>(a.grp=='sav'||a.grp=='inv'||a.grp=='sub')&&!a.archived),svd=debtList('owe').filter(d=>d.saveAcc&&(debtState(d).left>0||d.id==f?.saveFor));
   const r=await ask({title:f?'Stały przelew':'Nowy stały przelew',text:f?'':'Na oszczędności, na konto wspólne, na konto drugiej osoby albo na subkonto. Jako „odłożone” liczą się tylko przelewy na oszczędności i inwestycje.',fields:[{id:'n',label:'Nazwa',value:p?.name||'',ph:'np. Oszczędności co miesiąc albo Na wspólne'},{id:'a',label:'Kwota (zł)',type:'decimal',value:p?.amount?f2(p.amount):''},
@@ -511,7 +527,7 @@ export function txMatches(t,sm,F,ym,AQ){
 /* 🧾 a row of the register in 2 lines: the position, under it note · account · person (the category = the coloured icon) */
 export function txRowH(t,sm,rf={},cn={}){const M=v=>am(v,t.acc),k=t.type,sg=k=='inc'||k=='invs'?'+':k=='exp'||k=='inv'||k=='lend'?'−':k=='adj'?(t.amount>=0?'+':'−'):'';
   const cls=k=='invs'?'inv':k=='lend'?'tr':t.lendOf||t.debtIn?'tr':k,s=sm[t.sub],c=s&&(k=='exp'||k=='inc')?s.cat:null;
-  const title=t.ppk||k=='lend'||t.lendOf||t.debtIn||t.payoff?t.note:k=='tr'?accN(t.acc)+' → '+accN(t.to):k=='adj'?(t.int?'💰 Odsetki':t.val?'Zmiana wartości inwestycji':'Wyrównanie salda'):k=='inv'?'Zakup: '+t.note:k=='invs'?'Sprzedaż: '+t.note:t.refundOf?'↩️ Zwrot · '+(s?.name||''):(t.fixedId?'📌 ':'')+(s?.name||'Bez pozycji');
+  const title=t.ppk||k=='lend'||t.lendOf||t.debtIn||t.payoff?t.note:k=='tr'?accN(t.acc)+' → '+accN(t.to):k=='adj'?(t.int?'💰 Odsetki':t.val?'Zmiana wartości inwestycji':'Wyrównanie salda'):k=='inv'?'Zakup: '+t.note:k=='invs'?'Sprzedaż: '+t.note:t.refundOf?'↩️ Zwrot · '+(s?.name||''):(t.fixedId?'📌 ':'')+(t.once&&k=='exp'?'🔸 ':'')+(s?.name||'Bez pozycji');
   const ico=c?`<span class="tico" style="${catColor(c)}">${catIcon(c)}</span>`:`<span class="tico n">${t.ppk?'🏦':t.payoff?'✅':t.roundOf?'🪙':k=='lend'||t.lendOf?'🔺':t.debtIn?'🔻':k=='tr'?'⇄':k=='adj'?(t.int?'💰':t.val?'📈':'⚖️'):k=='inv'?'📈':k=='invs'?'📉':'💠'}</span>`;
   return`<button class="tx" data-id="${t.id}" onclick="openTx('${t.id}')">${ico}<span class="info"><b>${esc(title)}</b><span class="meta">${t.note&&k!='adj'&&k!='inv'&&k!='invs'&&k!='lend'&&!t.ppk&&!t.lendOf&&!t.debtIn&&!t.payoff?esc(t.note)+' · ':''}${k=='tr'?'Przelew'+(t.amount2?' · wpłynęło '+am(t.amount2,t.to):''):esc(accN(t.acc))}${t.who?' · '+esc(t.who):''}${t.forWho?` · 🤝 za: ${esc(t.forWho)}${t.forBud?' (w budżecie)':' (poza budżetem)'}`:''}${t.split?' · ✂️ paragon':''}${t.rcpt?.length?' · 📷':''}</span>${t.debt&&S.debts[t.debt]?`<div class="coinl" style="color:#9f1239">${t.payoff?'nie liczy się w Budżecie – to oddanie pożyczki':'🔻 spłata: '+esc(S.debts[t.debt].name)}</div>`:''}${t.save&&k=='tr'?Object.entries(t.save).filter(([i,v])=>v&&S.debts[i]).map(([i,v])=>`<div class="coinl" style="color:#a16207">💰 ${v>0?'na spłatę':'z odłożonych'}: ${esc(S.debts[i].name)} ${M(Math.abs(v))}</div>`).join(''):''}${t.war?`<div class="coinl" style="color:${t.war<td()?'#94a3b8':'#0e7490'}">🛡️ gwarancja do ${t.war.split('-').reverse().join('.')}</div>`:''}${t.ulga&&ULGI[t.ulga]?`<div class="coinl" style="color:#6d28d9">🧾 ${ULGI[t.ulga].n}</div>`:''}${rf[t.id]?`<div class="ref">↩️ zwrócono ${M(rf[t.id])} z ${M(t.amount)}</div>`:''}${cn[t.id]?`<div class="coinl">🪙 drobne +${M(cn[t.id].amount)} → ${esc(accN(cn[t.id].to))}</div>`:''}</span><span class="amt num t-${cls}">${sg}${M(Math.abs(t.amount))}</span></button>`}
 export function txListH(){const sm=subsMap(S.cfg),F=S.f,tx=liveOf(S.tx),AQ=amtQuery(F.q.trim());

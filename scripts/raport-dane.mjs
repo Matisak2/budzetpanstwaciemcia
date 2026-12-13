@@ -7,6 +7,7 @@ import {gunzipSync} from 'node:zlib';
 import {addMonths} from '../js/util.js';
 import {actuals,balance,planOf,subsMap,liveOf,outProj,offBud} from '../js/logic.js';
 import {monthStats} from './mail-lib.mjs';
+import {debtStateP} from '../js/today.js';
 
 const file=process.argv[2];
 if(!file){console.error('Użycie: node scripts/raport-dane.mjs <kopia.json[.gz]> [RRRR-MM]');process.exit(1)}
@@ -29,11 +30,15 @@ const entries=tx.filter(t=>t.date.startsWith(ym)).sort((a,b)=>a.date.localeCompa
   cat:sm[t.sub]?.cat.name||'',pos:sm[t.sub]?.name||'',note:t.note||'',who:t.who||'',acc:cfg.accs.find(a=>a.id==t.acc)?.name||'',
   ...(t.to?{to:cfg.accs.find(a=>a.id==t.to)?.name||''}:{}),...(offBud(t,op)?{offBudget:true}:{}),...(t.once?{once:true}:{}),...(t.fixedId?{fixed:true}:{})}));
 const proj=(cfg.projs||[]).map(p=>({name:p.name,inBudget:p.inBudget!==false,kind:p.kind,spentThisMonth:zl(tx.filter(t=>t.proj==p.id&&t.type=='exp'&&t.date.startsWith(ym)).reduce((a,t)=>a+t.amount,0))}));
-const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k=='s'||k=='c'?(v?.name??v):v));
+/* category / position ids (c2, c2s0) → names in every cat / sub map of the summary, so the report reads „Jedzenie” instead of „c2” (przegląd 13.12) */
+const catN=Object.fromEntries(cfg.cats.map(c=>[c.id,c.name])),subN=Object.fromEntries(Object.values(sm).map(s=>[s.id,s.cat.name+' / '+s.name]));
+const named=(o,N)=>Object.fromEntries(Object.entries(o).map(([id,v])=>[N[id]||id,v]));
+const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k=='s'||k=='c'?(v?.name??v):(k=='cat'||k=='sub')&&v&&typeof v=='object'&&!Array.isArray(v)?named(v,k=='cat'?catN:subN):v));
 console.log(JSON.stringify({month:ym,newMonth:nym,backupExported:B.exported,entriesTotal:tx.length,firstMonth:months[0],
   summary:strip(st),positions,newMonthPlan:{exp:zl(Object.values(sm).filter(s=>s.cat.type=='exp').reduce((a,s)=>a+(pl[nym][s.id]||0),0)),inc:zl(incPlan)},
   savTarget:zl(B.savTarget||0),fixed:(cfg.fixed||[]).map(f=>({name:f.name,amount:zl(+f.amount||0),kind:f.kind||'exp',until:f.until||''})),
   yearly:(cfg.years||[]).map(y=>({name:y.name,amount:zl(y.amount||0),month:y.month,every:y.every})),
-  debts:Object.values(B.debts||{}).filter(d=>!d.deleted).map(d=>({name:d.name,dir:d.dir,start:zl(d.start||0),until:d.until||''})),
+  debts:Object.entries(B.debts||{}).filter(([,d])=>!d.deleted).map(([id,d])=>({name:d.name,dir:d.dir,start:zl(d.start||0),
+    left:zl(debtStateP({id,...d},tx,end).left),rate:d.rate||0,until:d.until||''})).filter(d=>d.left>0),
   goals:Object.values(B.goals||{}).filter(g=>!g.deleted).map(g=>({name:g.name,target:zl(g.target||0),saved:zl(g.alloc??g.saved??0)})),
   projects:proj,accounts,entries},null,1));

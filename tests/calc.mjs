@@ -3,7 +3,7 @@
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
 import {rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
-import {findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
+import {aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday} from '../js/util.js';
 import fs from 'node:fs';
@@ -467,6 +467,14 @@ const N=' ';
   // umowa: za 50 dni → „Wkrótce”, za 16 dni też (> 14), opłaty z terminem → na dziś
   eq('Umowa za 50 dni – Wkrótce',by('Internet')?.later,true);eq('Umowa za 16 dni – Wkrótce',by('Gaz')?.later,true);eq('Opłaty na dziś – nie Wkrótce',[by('Czynsz'),by('Prąd'),by('Woda')].map(x=>!!x.later),[false,false,false]);
   eq('Umowa za 14 dni – już na dziś',todayItems({cfg:{accs:[{id:'a',grp:'cur',owner:'Wspólne'}],cats:[],fixed:[F('f5','Gaz',3,{until:'2026-11-03'})],years:[]},tx:[{id:'p5',type:'exp',amount:10000,date:'2026-10-03',acc:'a',sub:'s',fixedId:'f5'}],slips:{},hold:{},debts:{},market:{},backup:{at:new Date('2026-10-20T12:00:00').getTime()},hraw:{}},{today:'2026-10-20',checks:false}).find(x=>x.k=='umowa')?.later,false);
+  /* 📄 koniec umowy (przegląd 13.12): po końcu – pytanie „dalej płacicie?” (umowaEnd), także po ponad miesiącu; „przedłuża się sama” = kolejny rok */
+  { const Dz=(f,today)=>todayItems({cfg:{accs:[{id:'a',grp:'cur',owner:'Wspólne'}],cats:[],fixed:[f],years:[]},tx:[{id:'p',type:'exp',amount:10000,date:today.slice(0,7)+'-02',acc:'a',sub:'s',fixedId:f.id}],
+      slips:{},hold:{},debts:{},market:{},backup:{at:new Date(today+'T12:00:00').getTime()},hraw:{}},{today,checks:false}).find(x=>x.k=='umowa');
+    const E=Dz(F('f6','Internet',2,{until:'2026-09-30'}),'2026-12-13'),A=Dz(F('f7','Telefon',2,{until:'2025-12-20',renew:'y'}),'2026-12-13');
+    eq('Umowa skończona – pytanie zostaje (74 dni po końcu)',[E?.go?.a,E?.n,/Dalej płacicie/.test(E?.text||'')],['umowaEnd',-74,true]);
+    eq('Umowa przedłuża się sama – kolejny koniec za rok, bez pytania',[A?.go?.a,A?.n,/przedłuży się sama/.test(A?.text||'')],['fixEdit',7,true]);
+    eq('untilOf: co rok, 29 lutego, bez przedłużania',[untilOf({until:'2024-02-29',renew:'y'},'2026-12-13'),untilOf({until:'2024-02-29',renew:'y'},'2027-03-01'),
+      untilOf({until:'2026-09-30'},'2026-12-13'),untilOf({until:'2026-12-13',renew:'y'},'2026-12-13'),untilOf({},'2026-12-13')],['2027-02-28','2028-02-29','2026-09-30','2026-12-13','']) }
   eq('PIT w marcu – Wkrótce, od 20 kwietnia – pilne',[todayItems({cfg:{accs:[],cats:[],fixed:[],years:[]},tx:[],slips:{},hold:{},debts:{},market:{},backup:{at:new Date('2027-03-05T12:00:00').getTime()},hraw:{}},{today:'2027-03-05',checks:false}).find(x=>x.key?.startsWith('pit:'))?.later,
     todayItems({cfg:{accs:[],cats:[],fixed:[],years:[]},tx:[],slips:{},hold:{},debts:{},market:{},backup:{at:new Date('2027-04-21T12:00:00').getTime()},hraw:{}},{today:'2027-04-21',checks:false}).find(x=>x.key?.startsWith('pit:'))?.later],[true,false]);
 }
@@ -529,6 +537,12 @@ eq('Kwota „1.234,56”',pg('1.234,56'),123456);eq('Kwota „1 234,56 zł”',p
   eq('Mail: wnioski na górze',st.notes.length>=3&&/wyższe niż średnio/.test(st.notes[0]),true);
   const h=summaryHtml(st);eq('Mail: części maila',['Na tle innych miesięcy','Plan a rzeczywistość','Na co poszło','Gdzie wydajecie','Mati ↔ Wercia','Oszczędności i majątek','Na nowy miesiąc','rok temu','1 pozycja przekroczyła'].map(x=>h.includes(x)),Array(9).fill(true));
   eq('Mail: wersja tekstowa',/Rok temu: wydatki 1\s000\szł/.test(summaryText(st)),true);
+  /* 🔸 jednorazowe (Y2): pralka 4 000 zł w październiku – w sumie miesiąca jest, w porównaniach nie */
+  const s2=monthStats({cfg,tx:[...tx,T('ob','2026-10-20','exp',400000,'j',undefined,{once:true,note:'Pralka'})],plans:{},goals:{},debts:{},hraw:{}},'2026-10','2026-11-01');
+  eq('Mail 🔸: suma pełna, porównania bez',[s2.exp,s2.expB,s2.once,s2.cats[0].v,s2.cats[0].vb,s2.cmp.a3.exp],[960000,560000,400000,760000,360000,350000]);
+  eq('Mail 🔸: wnioski jak bez pralki',s2.notes[0],st.notes[0]);
+  eq('Mail 🔸: lista i dopisek',[s2.onceList.map(x=>[x.v,x.note]),summaryHtml(s2).includes('Jednorazowe zakupy'),/w tym 🔸 jednorazowe 4\s000/.test(summaryText(s2))],
+    [[[400000,'Pralka']],true,true]);
 }
 
 /* ✍️ „dziś coś wpisano”: z dzisiejszą datą albo dopisane dziś (ts w czasie polskim: 22.11 23:30 UTC = 23.11 0:30 w Polsce) */
@@ -939,6 +953,14 @@ eq('Waluta innej linii notowań: IWDA, EIMI w USD, SWDA w GBP, VWCE w EUR',['IWD
   // średnio 600 zł: 1 200 zł = +100% (≥ 40% i ≥ 100 zł) – nietypowe; 800 zł = +33% – nie
   eq('Nietypowy wydatek',anomalies(cfg,[...tx,ex('2026-11-05',120000)],'2026-11').map(x=>[x.sub.id,x.pct]),[['s1',100]]);
   eq('Zwykły wydatek',anomalies(cfg,[...tx,ex('2026-11-05',80000)],'2026-11'),[]);
+  /* 🔸 jednorazowe (Y2): we wrześniu lodówka 5 000 zł i zwrot 1 000 zł za nią – w miesiącu 4 600 zł, w średniej tylko zwykłe 600 zł */
+  const on=[...tx,{...ex('2026-09-20',500000),id:'lod',once:true},{id:'zw',type:'inc',amount:100000,date:'2026-09-25',sub:'s1',acc:'a1',refundOf:'lod'}];
+  eq('🔸 w miesiącu pełne',[actuals(cfg,on,'2026-09').s1,agg(cfg,on,'2026-09').exp,agg(cfg,on,'2026-09').once],[460000,460000,400000]);
+  eq('🔸 bez jednorazowych (base)',[actuals(cfg,on,'2026-09',true).s1,agg(cfg,on,'2026-09',true).exp,aggTot(cfg,on,'2026-09',true).exp,aggTot(cfg,on,'2026-09').exp],
+    [60000,60000,60000,460000]);
+  eq('🔸 średnia bez jednorazowych',avgActuals(cfg,on,'2026-11'),{avg:{s1:60000},months:3});
+  eq('🔸 jednorazowy w bieżącym miesiącu to nie „nietypowy”',anomalies(cfg,[...on,{...ex('2026-11-08',300000),id:'tv',once:true}],'2026-11'),[]);
+  eq('🔸 poduszka: średnie wydatki bez jednorazowych',cushionP(cfg,on,{},{ym:'2026-11',at:'2026-11-01'}).avgE,60000);
   // OTS z 1.09 kończy się 1.12 (za 11 dni); lokata 12 mies. z 15.12.2025 – 15.12.2026 (za 25 dni)
   const hold={o:{kind:'obl',acc:'a1',bond:{type:'OTS'},lots:{l:{date:'2026-09-01',kind:'buy',qty:1,price:100}}},d:{kind:'lokata',acc:'a1',dep:{months:12,rate:5},lots:{l:{date:'2025-12-15',kind:'buy',qty:1,price:1000}}},
     x:{kind:'obl',acc:'a1',deleted:true,bond:{type:'OTS'},lots:{l:{date:'2026-09-01',kind:'buy'}}}};
@@ -973,6 +995,9 @@ eq('Waluta innej linii notowań: IWDA, EIMI w USD, SWDA w GBP, VWCE w EUR',['IWD
   eq('Maile – kopia na koniec miesiąca',[P('2026-12-01','Tue',0),P('2026-12-01','Tue',9),P('2026-12-02','Wed',3),P('2026-12-01','Tue',1,{mbackup:'2026-12'}),
     P('2026-11-01','Sun',21,{mbackup:'2026-11',mbackupAt:'2026-11-01'}),P('2026-12-03','Thu',0),P('2026-12-05','Sat',3,{},'test-koniec')],
     [['mbak'],['mbak','sum'],['mbak'],[],[],[],['mbak']]);
+  /* 1.08.2027 = niedziela: kopia na koniec miesiąca zastępuje niedzielną także w poniedziałek (druga szansa), ale nie później (przegląd 13.12) */
+  eq('Maile – po kopii na koniec miesiąca bez drugiej kopii w poniedziałek',[P('2027-08-02','Mon',21,{mbackup:'2027-08',mbackupAt:'2027-08-01'}),
+    P('2027-09-06','Mon',21,{mbackup:'2027-09',mbackupAt:'2027-09-01'})],[[],['backup']]);
   eq('Maile – tryby ręczne',[P('2026-11-20','Fri',3,{},'test-kopia'),P('2026-11-20','Fri',3,{},'test-rok'),P('2026-11-20','Fri',3,{},'test-podsumowanie')],[['backup'],['year'],['sum']])}
 /* 🛟 jedna poduszka (karta w Oszczędnościach, doradca, mail): konta oszczędnościowe w zł bez IKE/IKZE + konto „Poduszka” z każdej grupy, minus cele;
    średnie wydatki z miesięcy z wydatkami (do 6 przed miesiącem) */
@@ -988,7 +1013,14 @@ eq('Waluta innej linii notowań: IWDA, EIMI w USD, SWDA w GBP, VWCE w EUR',['IWD
   /* cele najpierw z rachunku maklerskiego bez IKE/IKZE (XTB) – poduszka traci tylko resztę (audyt 2, K4): oszczędności 10 000, XTB 50 000, IKE 40 000, cel 30 000 */
   const cfg2={accs:[{id:'o',grp:'sav',owner:'Mati',open:1000000},{id:'x',grp:'inv',owner:'Mati',name:'XTB',open:5000000},{id:'i',grp:'inv',owner:'Mati',wrap:'ike',open:4000000}],cats:cfg.cats};
   const X=cushionP(cfg2,tx,{a:{alloc:3000000}},{ym:'2026-11',at:'2026-11-01'}),Y=cushionP(cfg2,tx,{a:{alloc:7000000}},{ym:'2026-11',at:'2026-11-01'});
-  eq('Poduszka – cel pokryty z rachunku maklerskiego nie zmniejsza poduszki; większy cel zabiera tylko resztę (IKE się nie liczy)',[X.inGoals,X.free,X.goalsAll,X.onInv,Y.inGoals,Y.free],[0,1000000,3000000,5000000,2000000,0])}
+  eq('Poduszka – cel pokryty z rachunku maklerskiego nie zmniejsza poduszki; większy cel zabiera tylko resztę (IKE się nie liczy)',[X.inGoals,X.free,X.goalsAll,X.onInv,Y.inGoals,Y.free],[0,1000000,3000000,5000000,2000000,0])
+  /* 💰 cel na własnym koncie (Z2, goal.acc; przegląd 13.12): cel na koncie bieżącym nie zmniejsza poduszki, cel na koncie oszczędnościowym – tak
+     (oszczędności 10 000, ROR 8 000; wydatki 5 000/mies. → bez celów 2,0 mies.) */
+  const cfg3={accs:[{id:'c',grp:'cur',owner:'Mati',open:800000},{id:'o',grp:'sav',owner:'Mati',open:1000000}],cats:cfg.cats};
+  const R=cushionP(cfg3,tx,{a:{alloc:500000,acc:'c'}},{ym:'2026-11',at:'2026-11-01'}),O=cushionP(cfg3,tx,{a:{alloc:500000,acc:'o'}},{ym:'2026-11',at:'2026-11-01'});
+  const N=cushionP(cfg3,tx,{a:{alloc:500000,acc:'nieistnieje'}},{ym:'2026-11',at:'2026-11-01'});
+  eq('Poduszka – cel na koncie bieżącym jej nie zmniejsza, na oszczędnościach tak, konto usunięte = jak bez konta',
+    [R.inGoals,R.free,R.months,O.inGoals,O.free,O.months,N.inGoals],[0,1000000,2,500000,500000,1,500000])}
 /* 🤝 za kogoś: zakup 150 zł dla Taty i jego zwrot nie ruszają budżetu (wydatki, przychody, sklepy); niedopłata zostaje do oddania;
    „Nie odda – wlicz do budżetu” = wydatek wraca, a to, co już oddał, zmniejsza go jak zwrot w sklepie (150 − 100 = 50 zł) */
 { const cfg={accs:[{id:'a',grp:'cur',owner:'Mati',name:'Konto'}],cats:[{id:'ce',type:'exp',name:'Dom',subs:[{id:'e',name:'Elektronika'}]},{id:'ci',type:'inc',name:'Przychody',subs:[{id:'p',name:'Prezenty'}]}]};

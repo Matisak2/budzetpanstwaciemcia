@@ -82,10 +82,16 @@ jobs:
         if: steps.mode.outputs.on == '1'
       - uses: actions/configure-pages@v5
         if: steps.mode.outputs.on == '1'
+      - name: Tylko pliki aplikacji i demo (bez planów, raportów, testów i skryptów – przegląd 13.12)
+        if: steps.mode.outputs.on == '1'
+        run: |
+          mkdir _site
+          cp -r index.html style.css sw.js manifest.json *.png js demo _site/
+          ls -R _site | head -60
       - uses: actions/upload-pages-artifact@v3
         if: steps.mode.outputs.on == '1'
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
         if: steps.mode.outputs.on == '1'

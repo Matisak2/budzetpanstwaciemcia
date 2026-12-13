@@ -104,6 +104,8 @@
         [`Ubrania ${A}`,12000,30000,'Sklep odzieżowy'],[`Ubrania ${B}`,12000,35000,'Sklep odzieżowy'],['Lekarz',15000,25000,'Wizyta prywatna'],['Opłaty bankowe',500,1500,'Opłata za kartę']];
       for(let i=0;i<4;i++){const[s,a,b,note]=pick(extra);add(r(1,28),{amount:r(a,b),sub:sid[s],acc:s.includes(B)?'aW':s.includes(A)?'aM':pick(['aM','aW','aJ']),note})}
       if(mi==-2)add(14,{amount:180000,sub:sid['Wyjazdy'],acc:'aJ',note:'Weekend w górach'});
+      /* 🔸 jednorazowe (Y2): a big purchase that will not repeat – in the month, not in the averages */
+      if(mi==-2)add(20,{amount:89900,sub:sid['Wyposażenie'],acc:'aM',note:'Odkurzacz',once:true});
       st['households/main/months/'+ym]={tx};const pl={};for(const[s,v]of Object.entries(PLAN))pl[sid[s]]=v;st['households/main/plans/'+ym]=pl}
     const m3=addMonths(ym0,-3)+'-05',m14=addMonths(ym0,-14)+'-10';
     st['households/main/hold/h1']={acc:'aI',kind:'etf',name:'MSCI World',ticker:'IWDA.UK',cur:'USD',price:95,fxNow:3.95,priceDate:m3,lots:{l1:{date:m3,kind:'buy',qty:12,price:95,fx:3.95,fee:0}},deleted:false};

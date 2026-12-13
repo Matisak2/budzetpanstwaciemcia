@@ -7,7 +7,7 @@ import {liveOf,seenBy,agg,planOf,avgActuals,yearSubs,fixedPlanGap} from './logic
 import {$,esc,ls,pg,td,zl0,plu,daysIn,addDays} from './util.js';
 import {DEMO,S,infoTog,toast,err,ask,H,PUSH,w,merge,liveById,guard} from './core.js';
 import {openTx} from './sheet.js';
-import {editFixed,goFixed,exportJson,editInt,planToFixed,pbudOf,pbudBad,pbudHalf} from './actions.js';
+import {editFixed,umowaEnd,goFixed,exportJson,editInt,planToFixed,pbudOf,pbudBad,pbudHalf} from './actions.js';
 import {openSlip,openSubs} from './salary.js';
 import {openClose} from './close.js';
 import {fillAvg,forRet,accEnv} from './debts.js';
@@ -82,7 +82,7 @@ export function runGo(g){if(!g||!S.cfg)return;closeToday();const a=g.a;
   if(a=='lent'||a=='owe'){S.accView=a;return goTab('acc')}if(a=='rata')return openTx(null,{type:'exp',debt:g.id});if(a=='acc'){S.accView='acc';return goTab('acc')}if(a=='inst'){goTab('sav');return openInst(g.acc)}
   if(a=='tr')return openTx(null,{type:'tr',to:g.to,...(+g.amount>0?{amount:+g.amount}:{})});if(a=='sav'){S.sub='all';return goTab('sav')}if(a=='asset'){S.sub='all';goTab('sav');return editAsset(g.id)}if(a=='goals'){S.sub='all';goTab('sav');return openGoals()}if(a=='sand'){S.sub='all';goTab('sav');return openSand()}if(a=='where'||a=='plan'||a=='ank'){S.sub='all';goTab('sav');return a=='where'?openWhere():a=='plan'?openPlan():openAnk()}if(a=='limits'){goTab('sav');return editLimits()}
   if(a=='backup')return exportJson();if(a=='automat')return window.open('https://github.com/Matisak2/budzetpanstwaciemcia/actions','_blank');
-  if(a=='recFix')return addRecFixed(g.key);if(a=='fixEdit'){S.fixSub='fix';goTab('fix');return editFixed(g.id)}
+  if(a=='recFix')return addRecFixed(g.key);if(a=='umowaEnd')return umowaEnd(g.id);if(a=='fixEdit'){S.fixSub='fix';goTab('fix');return editFixed(g.id)}
   if(a=='round'){goTab('set');return setPage('cat')}if(a=='close')return openClose();if(a=='subs')return openSubs();
   if(a=='pbud'){S.ym=td().slice(0,7);infoTog('pbudw',true);goTab('dash');setTimeout(()=>{const e=$('pbud');if(e){e.scrollIntoView({block:'start',behavior:'smooth'});e.querySelector('details.pbr .t-exp')?.closest('details')?.setAttribute('open','')}},60);return}
   if(a=='dash'||a=='fillAvg'||a=='planFix'){S.ym=td().slice(0,7);if(g.bf)S.bf=g.bf;goTab('dash');if(a=='fillAvg')return fillAvg();if(a=='planFix')return planToFixed();return}

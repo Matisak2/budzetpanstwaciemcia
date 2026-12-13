@@ -167,10 +167,10 @@ Wczytywanie wyciągów bankowych i historii z XTB, ulubione transakcje, przycisk
 
 ## Później
 Kopia zapasowa na domowy NAS (5–10 TB) – Mati odezwie się, gdy kupi sprzęt.
-Następny audyt (np. za pół roku): w nowym oknie „Zrób audyt według `PROMPT-audyt.md`” – zacznie od najnowszego raportu `reports/audyt-2026-11-23/`, przeniesie tylko sprawy otwarte (w tym listę na styczeń 2027, jeśli jeszcze niezrobiona), doda nowe znaleziska w nowym katalogu `reports/audyt-RRRR-MM-DD/`, a stary raport na końcu usunie (Mati 23.11).
+Następny audyt (np. za pół roku): w nowym oknie „Zrób audyt według `PROMPT-audyt.md`” – zacznie od sekcji „Otwarte sprawy” na końcu tego pliku (raport audytu 2 usunięty 13.12, w historii git), doda nowe znaleziska w nowym katalogu `reports/audyt-RRRR-MM-DD/` (Mati 23.11, 13.12).
 
-# Część 8 – 🧭 Doradca inwestycyjny (plan zaakceptowany 14.11.2026)
-**Nowe okno: najpierw przeczytaj `DORADCA-START.md`.** Pełny plan: `DORADCA-plan.md` (punkt 0 = decyzje Matiego, nadrzędne). Wiedza: `DORADCA-notatki.md`.
+# Część 8b – 🧭 Doradca inwestycyjny (plan zaakceptowany 14.11.2026)
+**Nowe okno: najpierw przeczytaj `DORADCA-START.md`.** Pełny plan i notatki z lektury – w historii git (jak je odczytać: `DORADCA-START.md`).
 Każdy etap dopiero na komendę Matiego, po kopii.
 
 - [x] Analiza, pełna lektura źródeł, kompletny plan, odpowiedzi Matiego (PPK poza doradcą, XTB, lista 8 ETF-ów, koło z widełkami)
@@ -205,7 +205,7 @@ Nie robimy: rozliczeń Mati ↔ Wercia (zostają w „Rezygnujemy”); przycisk 
 - [x] Decyzje Matiego 22.11 („zrób wszystkie”): wyjątek grudniowy IKE w doradcy, termometr w zł, ryczałt 17% → IKZE najpierw, miękkie usuwanie celów (🗑️), kotki rysowane raz (`mountCats`), 10 nowych ekranów w teście robota
 - [x] 🔐 Zasady Firebase (telefony bez dostępu do `secret/`) – zrobione 23.11 drogą A: Mati nadał rolę „Firebase Rules Admin”, `rules.yml` „sprawdz” (39/39 prób) → „publikuj” ✅ (poprzednie zasady zapisane, tryb „cofnij” je przywraca). Opis dróg (dla historii): Droga A: Mati w Google Cloud → IAM nadaje kontu `firebase-adminsdk-…` rolę „Firebase Rules Admin”, potem okno Claude uruchamia `.github/workflows/rules.yml` (`scripts/rules.mjs`): najpierw tryb `sprawdz` (próby dostępu), przy zielonym – `publikuj`, awaryjnie `cofnij`; 22.11 próba skończyła się 403 (brak roli), odczyt zasad działa. Droga B: Mati w konsoli Firebase → Firestore → Rules zamienia blok `match /households/main/{document=**}` na dwa bloki z `firebase/firestore.rules` (adresy zostają) → Publish. Po wszystkim Mati może usunąć rolę.
 
-# Część 9 – po audycie 23.11.2026 (raport `reports/audyt/00-RAPORT.md` – usunięty, w historii git; otwarte sprawy w `reports/audyt-2026-11-23/00-RAPORT.md`; plan A–F)
+# Część 9 – po audycie 23.11.2026 (raport `reports/audyt/00-RAPORT.md` – usunięty, w historii git; plan A–F)
 Każdy etap dopiero na komendę Matiego, po kopii.
 
 ## Etap A. Pilne błędy (Mati: „zrób etap a”, 23.11.2026)
@@ -226,7 +226,7 @@ Każdy etap dopiero na komendę Matiego, po kopii.
 - [x] 🛟 Jedna poduszka (`cushionP`) dla karty, doradcy i maila; 📧 mail = aplikacja (sklepy `shopsP`, plan przez `planOf`, opłaty bez zakończonych umów, roczne bez zapłaconych wcześniej); 🏦 wspólne zasady obligacji (`bondMonRate`, `bondFee`, `bondRates` w `bondAfter`); ryczałt najmu jedną funkcją
 - [x] 🟡 Drobne: przyszły miesiąc bez „Zmieściło się”, Mati ↔ Wercia i Wrapped bez projektów spoza budżetu i innych walut, CSV (formuły Excela, kwota w drugiej walucie), „Majątek – teraz” i średnia w podsumowaniu roku, pusty pasek przy ujemnej kwocie; karta Limity z IKE na koncie `sav`, partia z przyszłą datą, wycena po usunięciu ostatniego instrumentu, kaskada przy wypłacie 1. dnia; doradca (brak odpowiedzi q43 = ostrożnie, emerytura po wieku emerytalnym, termometr bez danych, „Gdzie wpłacić” nie zmienia danych, „(do założenia)” w grudniu, nadwyżka ponad piaskownicę); zapis (przeniesienie wpisu jednym `writeBatch`, `posOf` w projektach i przypomnieniach, „Cofnij” usunięcia zobowiązania, „Ta pensja już jest?” tylko dla tej samej osoby, „kto płaci” przy łączeniu pozycji, dwie reguły drobnych przy przenoszeniu konta, tekst przy usuwaniu paska bez wpływu); kwoty „1e3”, „1,2,3”, „Infinity” = 0, bez „-0,00”; czcionka offline (`crossorigin`); „Czego używamy” – brakujące karty
 - [x] 🧹 150 zbędnych `export`, 6 nadpisanych reguł CSS scalonych, `tNumUI` = `tNum`
-- Zostawione świadomie (rzadkie, opis w `reports/audyt-2026-11-23/00-poprzedni.md`): przeniesienie IKE→IKE w limicie, `putTx` zawsze `true`, pasek na dwóch telefonach offline (pilnuje strażnik `slip2:`), usunięcie konta używanego tylko przez wpisy w 🗑️ (pilnuje strażnik `acc:`)
+- Zostawione świadomie (rzadkie, opis w raporcie audytu 2 – w historii git): przeniesienie IKE→IKE w limicie, `putTx` zawsze `true`, pasek na dwóch telefonach offline (pilnuje strażnik `slip2:`), usunięcie konta używanego tylko przez wpisy w 🗑️ (pilnuje strażnik `acc:`)
 
 ## Etap C. Szybkość (Mati: „Zacznij etap c”, 23.11.2026)
 - [x] ⚡ `fitNums` (dopasowanie dużych kwot w kafelkach): jeden odczyt wszystkich kafelków, rozmiar z proporcji, jeden zapis – zamiast układu całej strony przy każdej próbie (wynik identyczny, sprawdzony na dużych kwotach przy A++)
@@ -234,7 +234,7 @@ Każdy etap dopiero na komendę Matiego, po kopii.
 - [x] 🔔 „Na dziś” z przypomnieniami doradcy liczone od nowa tylko po zmianie danych (W14); błąd w przypomnieniach doradcy widać w konsoli zamiast cichego zniknięcia (W13); wiek z ankiety (q1), gdy nie ma daty urodzin (W15)
 - [x] 🌡️ Termometr rynku bez stałej subskrypcji (przy starcie i po 6 h przerwy), `market/eom` w ogóle niepobierane przez telefony
 - Pomiar (demo, procesor spowolniony 4×, mediana 25 przerysowań, stara i nowa wersja na zmianę): Budżet ok. 58 → 45 ms (−23 do −30%), Analiza 67 → 48 ms (−28%); przy dużych kwotach i A++: Budżet 63 → 44 ms (−30%), Analiza 77 → 50 ms (−35%)
-- Niezrobione (niski priorytet w audycie): HELP/NEWS i doradca ładowane dopiero na żądanie (–35–40 kB, ok. 10–15 ms startu na iPhonie)
+- HELP/NEWS ładowane na żądanie – zrobione później w etapie C2
 
 ## Etap D. Mniej na wierzchu (Mati: „do dzieła”, 23.11.2026)
 Decyzje Matiego: szybsze dodawanie wydatku i „Pomiń resztę” w zamknięciu – nie robimy; Projekty zostają na Budżecie; VoiceOver – nie robimy; chowanie części Doradcy i połączenie Wrapped z Podsumowaniem roku – może później, po danych z „Czego używamy”.
@@ -247,7 +247,7 @@ Decyzje Matiego: szybsze dodawanie wydatku i „Pomiń resztę” w zamknięciu 
 - [x] 💾 Trwałe przechowywanie: przy starcie `navigator.storage.persist()`, wynik w ⚙️ → Bezpieczeństwo → Diagnostyka („pamięć telefonu: trwała ✓ / zwykła”, `S.persist`)
 - [x] 📲 Instrukcja „Dodaj wydatek” jednym stuknięciem: skrót w aplikacji Skróty (`#go=add`) jako widżet na ekranie głównym / blokady – ⚙️ → 🤖 Automaty → 🗣️ Siri i skróty → „📲 Przycisk na ekranie” (`widgetHelp` w `salary.js`); robot sprawdza na prawdziwej stronie
 
-# Część 10 – po audycie 2 (24.11.2026, raport `reports/audyt-2026-11-23/00-RAPORT.md`)
+# Część 10 – po audycie 2 (24.11.2026, raport usunięty 13.12 – w historii git: `git show 5963121:reports/audyt-2026-11-23/00-RAPORT.md`)
 Mati 24.11: „Zrób etapy a, b i c po kolei”. D2, E2, F i styczeń 2027 – osobno, na komendę.
 
 ## Etap A2. Pieniądze i automat
@@ -292,15 +292,38 @@ Decyzje Matiego: spłaty i cele; drobne do Wolne; spłacone → do Wolne; „Roz
 
 ## Etap Y2. 🔸 Jednorazowe (Mati 13.12: „zrób to” – w osobnym oknie)
 Pomysł z próbnego raportu miesięcznego Claude. Decyzje Matiego: próg 300 zł; październikowe duże zakupy oznaczyć (migracja po `id`).
-Polecenie dla okna: **`PROMPT-jednorazowe.md`** („Zrób etap według `PROMPT-jednorazowe.md`”).
-- [ ] Przełącznik „🔸 Jednorazowe” w okienku wydatku (od 300 zł), pole `once`
-- [ ] Średnie, podpowiedzi planu, anomalie, 🛟 poduszka, porównania w mailu – bez jednorazowych; suma miesiąca i plan – z nimi
-- [ ] „w tym 🔸 jednorazowe” w Budżecie, Analizie i mailu; 🔸 w Rejestrze
-- [ ] Migracja: oznaczenie wpisów z października 2026 (`onceMig`)
-- [ ] Pomoc, Co nowego, demo, testy, ARCHITEKTURA
+Zrobione 13.12 w oknie przeglądu (Co nowego 82); polecenie `PROMPT-jednorazowe.md` usunięte (jest w historii git).
+- [x] Przełącznik „🔸 Jednorazowe” w okienku wydatku (od 300 zł), pole `once`
+- [x] Średnie, podpowiedzi planu, anomalie, 🛟 poduszka, porównania w mailu – bez jednorazowych; suma miesiąca i plan – z nimi
+- [x] „w tym 🔸 jednorazowe” w Budżecie, Analizie i mailu; 🔸 w Rejestrze
+- [x] Migracja: oznaczenie wpisów z października 2026 (`onceMig`)
+- [x] Pomoc, Co nowego, demo, testy, ARCHITEKTURA
 
 ## 🔍 Raport miesięczny Claude (Mati 11.12)
 - [x] Automat: „🔍 Kopia na koniec miesiąca” 1. dnia tuż po północy, tylko do Matiego (`mailPlan.mbak`)
 - [x] Próbny raport za listopad 2026 – wysłany Matiemu 11.12
 - [x] Mati 13.12: „Raport OK” → comiesięczne zaplanowane zadanie Claude (konto Matiego) 1. dnia o 6:00, zapas 8/10/12; instrukcja `PROMPT-raport.md`, liczby `scripts/raport-dane.mjs` (dane tylko w sesji, nic do repo); raport do obojga, ton bezpośredni; Co nowego v80, Pomoc
-- [ ] Etap Y2 (🔸 jednorazowe) bierze kolejny numer Co nowego (81)
+- [x] Etap Y2 (🔸 jednorazowe) – numer Co nowego 82 (81 zajęły poprawki z przeglądu 13.12)
+
+# Część 11 – przegląd 13.12.2026 (Mati: „zrób 1, 2, 4–14, 16”)
+- [x] 1. 🔍 Zaplanowane zadanie „Raport miesięczny” utworzone od nowa (powiadomienie na telefon); **Gmail podpina Mati** na stronie zadania (z sesji nie da się dodać łącznika)
+- [x] 2. 🛟 Cel z kontem (`goal.acc`, koperty Z2) zmniejsza poduszkę tylko na koncie oszczędnościowym
+- [x] 4. 🧭 Ankieta doradcy: poduszka i średnie wydatki z `cushionP` (jak karta)
+- [x] 5. 📄 Po końcu umowy „Na dziś” pyta, czy dalej płacicie (nowa data / przedłuża się sama co rok – `renew` / bez końca / rozwiązana = usunięcie z „Cofnij”); w opłacie wybór „Po końcu umowy”; mail liczy opłatę do odpowiedzi
+- [x] 6. 💾 Bez drugiej kopii w poniedziałek po kopii na koniec miesiąca (1. dnia w niedzielę)
+- [x] 7. 🔍 `raport-dane.mjs`: kategorie i pozycje po nazwach, zobowiązania z „ile zostało”
+- [x] 8. 🧭 Doradca: jeden plik `DORADCA-START.md` (plan, notatki i dziennik w historii git)
+- [x] 9–10. README (testy), PLAN (Część 8b, nieaktualne dopiski)
+- [x] 11. Raport audytu 2 usunięty – otwarte sprawy niżej
+- [x] 12. Strona publikuje tylko pliki aplikacji i demo; „nie indeksuj” na stronie logowania
+- [–] 13. `bookInt`, `newCls` na `window` – zostają (robot ekranów otwiera nimi swoje ekrany); liczba wpisów w mailu z kopią była dobra (kopia ma też usunięte)
+- [x] 14. Etap Y2 🔸 Jednorazowe
+- [x] 16. Styczeń 2027 – zaplanowane zadanie Claude ok. 27.01 uzupełnia zasady (`RULES_OPEN`), gdy ZUS i MF ogłoszą liczby
+
+## Otwarte sprawy (z audytu 2 i przeglądu 13.12)
+- **Decyzje Matiego:** transze przy pustym portfelu (W16); czy ktoś ma JDG / zlecenie / dzieło (jeśli nie – schować za „Inny rodzaj umowy”); kaskada nadwyżek tylko w zamknięciu miesiąca?; czy widżet „Dodaj wydatek” otwiera okienko na telefonie?
+- **Po „📊 Czego używamy” (zrzut w połowie grudnia):** schowanie części Doradcy (kryzysy, najem, „Czy stać”, piaskownica, termometr), Wrapped + Podsumowanie roku w jedno, „Czy starczy?” – pozycje pod „Szczegóły”, krótszy Budżet, kalkulator obligacji i porady zwinięte, pusty stan Projektów = sam przycisk
+- **Przegląd 13.12 – niewybrane:** „🧾 Cały majątek” nie dolicza otwartych „🤝 Za kogoś” (do oddania); Firebase SDK 10.14.1 – rozważyć aktualizację raz w roku jako osobny etap
+- **Tylko gdy dotyczy (przepisy):** dzieło z PIT-2, próg najmu przy 2 mieszkaniach, OKI powyżej 100 tys. zł
+- **Zostawione świadomie (rzadkie):** IKE→IKE w limicie, `putTx` zawsze „ok”, pasek na dwóch telefonach offline (strażnik `slip2:`), usunięcie konta używanego tylko w 🗑️ (strażnik `acc:`)
+- **Może później:** instrukcja skrótu „paragon → kwota” (Live Text, bez AI), kopia ze zdjęciami co kwartał, AI – nie teraz

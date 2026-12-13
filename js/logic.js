@@ -70,8 +70,14 @@ export const offBud=(t,op)=>!!((t.proj&&op?.has(t.proj))||(t.forWho&&!t.forBud)|
 export function forOpenP(tx){const L=liveOf(tx),ret={};for(const t of L)if(t.forOf&&t.type=='inc')ret[t.forOf]=(ret[t.forOf]||0)+t.amount;
   return L.filter(t=>t.type=='exp'&&t.forWho&&!t.forBud).map(t=>({t,who:t.forWho,ret:ret[t.id]||0,left:t.amount-(ret[t.id]||0)}))
     .filter(x=>x.left>0).sort((a,b)=>a.t.date.localeCompare(b.t.date))}
-export function actuals(cfg,tx,ym){const sm=subsMap(cfg),act={},cm=curMap(cfg),op=outProj(cfg);
-  inPeriod(tx,ym).forEach(t=>{if(!t.date.startsWith(ym)||(cm[t.acc]||'PLN')!='PLN'||offBud(t,op))return;const s=sm[t.sub];if(!s||(t.type!='exp'&&t.type!='inc'))return;
+/* 🔸 jednorazowe (Y2): a big purchase that will not repeat (t.once, from ONCE_MIN) – in the month's sums and plan as usual, but averages,
+   hints, anomalies, the cushion and the e-mail comparisons are counted without it (base = true); its refunds go with it */
+export const ONCE_MIN=30000;
+const ONCE=new WeakMap();
+const onceIds=tx=>{let r=ONCE.get(tx);if(!r){r=new Set();for(const t of tx)if(t.once&&!t.deleted)r.add(t.id);ONCE.set(tx,r)}return r};
+const isOnce=(t,ids)=>!!t.once||(!!t.refundOf&&ids.has(t.refundOf));
+export function actuals(cfg,tx,ym,base){const sm=subsMap(cfg),act={},cm=curMap(cfg),op=outProj(cfg),oi=base?onceIds(tx):null;
+  inPeriod(tx,ym).forEach(t=>{if(!t.date.startsWith(ym)||(cm[t.acc]||'PLN')!='PLN'||offBud(t,op)||(oi&&isOnce(t,oi)))return;const s=sm[t.sub];if(!s||(t.type!='exp'&&t.type!='inc'))return;
     act[t.sub]=(act[t.sub]||0)+(t.type==s.cat.type?t.amount:-t.amount)});return act}
 /* budget state of a position or category; an empty plan counts as 0 zł, so any spending without a plan is "poza planem"
    k: zero (nothing planned, nothing spent) · ok · near (≥85%) · full (exactly the plan) · over · low (income still missing) */
@@ -137,6 +143,10 @@ export function fixedPlanGap(cfg,pl){const by={};for(const f of cfg.fixed||[])if
 /* "drobne": a card payment rounded up to the next full 5 / 10 zł, the difference × multiplier is put aside;
    an exact amount (e.g. 15,00) gives a full step only when rule.full is on – this is how Revolut does it */
 export function roundUp(amt,r){const st=(+r.step||5)*100,rem=amt%st,base=rem?st-rem:(r.full?st:0);return base*(+r.mult||1)}
+/* 📄 the end of a fixed payment's contract as of today: renew=='y' („przedłuża się sama co rok”) moves a passed end by whole years
+   (29.02 → 28.02 in a shorter year); otherwise the typed date (a passed one → „Na dziś” asks whether you still pay – przegląd 13.12) */
+export function untilOf(f,today){let u=f?.until||'';if(!isDate(u)||f.renew!='y')return u;const d=+u.slice(8);
+  while(u<today){const ym=addMonths(u.slice(0,7),12);u=ym+'-'+p2(Math.min(d,daysIn(ym)))}return u}
 export const fixedDate=(f,ym)=>ym+'-'+p2(Math.min(Math.max(1,+f.day||1),daysIn(ym)));
 /* unpaid fixed costs that are overdue this month, due today or due tomorrow (tomorrow may already be next month) */
 export function dueAlerts(fixed,tx,today){const out=[],tom=addDays(today,1);
@@ -158,10 +168,12 @@ export function planRecon(diffs){// diffs: [{id,d,inv,cur}] – transfers only b
 /* ⚡ only the totals {inc,exp} of a month / year, remembered for the same list of entries (a new list after every change) and the same
    categories / accounts / projects – the Savings page, the cushion and the advisor ask for the same 6–12 past months on every redraw (C2) */
 const aggMemo=new WeakMap();
-export function aggTot(cfg,tx,prefix){const sig=JSON.stringify([cfg.cats.map(c=>[c.id,c.type,c.subs.map(s=>s.id)]),cfg.accs.map(a=>[a.id,a.cur||'']),(cfg.projs||[]).map(p=>[p.id,p.inBudget])]);
+export function aggTot(cfg,tx,prefix,base){const sig=JSON.stringify([cfg.cats.map(c=>[c.id,c.type,c.subs.map(s=>s.id)]),cfg.accs.map(a=>[a.id,a.cur||'']),(cfg.projs||[]).map(p=>[p.id,p.inBudget])]);
   let m=aggMemo.get(tx);if(!m||m.sig!==sig){m={sig,v:new Map()};aggMemo.set(tx,m)}
-  let r=m.v.get(prefix);if(!r){const a=agg(cfg,tx,prefix);r={inc:a.inc,exp:a.exp};m.v.set(prefix,r)}return r}
-export function agg(cfg,tx,prefix){const sm=subsMap(cfg),cm=curMap(cfg),op=outProj(cfg),r={inc:0,exp:0,cat:{},sub:{},who:{},own:{},acc:{},day:{},fixed:0,big:[],n:0,fx:{inc:{},exp:{},cat:{},sub:{}}};
+  const k=prefix+(base?'|b':'');let r=m.v.get(k);if(!r){const a=agg(cfg,tx,prefix,base);r={inc:a.inc,exp:a.exp,once:a.once};m.v.set(k,r)}return r}
+/* base = without 🔸 jednorazowe; r.once = how much of r.exp they are (only without base) */
+export function agg(cfg,tx,prefix,base){const sm=subsMap(cfg),cm=curMap(cfg),op=outProj(cfg),oi=onceIds(tx);
+  const r={inc:0,exp:0,once:0,cat:{},sub:{},who:{},own:{},acc:{},day:{},fixed:0,big:[],n:0,fx:{inc:{},exp:{},cat:{},sub:{}}};
   /* own: spending by whose account it came from (Mati / Wercia / Wspólne) – „who” is only who typed it */
   const ow={};cfg.accs.forEach(a=>ow[a.id]=ownerOf(a));
   const add=(m,k,c,v)=>{const x=m[k]=m[k]||{};x[c]=(x[c]||0)+v};
@@ -169,6 +181,7 @@ export function agg(cfg,tx,prefix){const sm=subsMap(cfg),cm=curMap(cfg),op=outPr
     const a=(t.type==s.cat.type?1:-1)*t.amount,c=cm[t.acc]||'PLN';
     if(c!='PLN'){const F=r.fx;if(s.cat.type=='inc')F.inc[c]=(F.inc[c]||0)+a;else{F.exp[c]=(F.exp[c]||0)+a;add(F.cat,s.cat.id,c,a);add(F.sub,s.id,c,a)}continue}
     if(s.cat.type=='inc'){r.inc+=a;continue}
+    if(isOnce(t,oi)){if(base)continue;r.once+=a}
     r.exp+=a;r.cat[s.cat.id]=(r.cat[s.cat.id]||0)+a;r.sub[s.id]=(r.sub[s.id]||0)+a;
     if(t.type=='exp'){r.n++;const w=t.who||'—',o=ow[t.acc]||'Wspólne';r.who[w]=(r.who[w]||0)+t.amount;r.own[o]=(r.own[o]||0)+t.amount;r.acc[t.acc]=(r.acc[t.acc]||0)+t.amount;
       const d=+t.date.slice(8);r.day[d]=(r.day[d]||0)+t.amount;if(t.fixedId)r.fixed+=t.amount;r.big.push(t)}
@@ -188,27 +201,33 @@ export function shopsP(cfg,tx,pre){const cm=curMap(cfg),G={},top=o=>Object.entri
 export const isPodName=n=>/poduszk/i.test(n||'');
 export const isPodAcc=a=>!!a&&(isPodName(a.name)||(a.grp=='sav'&&!wrapOf(a)));
 export function cushionP(cfg,tx,goals,{ym,at,owner}={}){const live=liveOf(tx),accs=cfg.accs.filter(a=>isPodAcc(a)&&(a.cur||'PLN')=='PLN'&&(!owner||ownerOf(a)==owner));
-  const pool=accs.reduce((x,a)=>x+balance(cfg,live,a.id,at),0),goalsAll=Object.values(goals||{}).filter(g=>g&&!g.deleted&&(!owner||(g.owner||'Wspólne')==owner)).reduce((x,g)=>x+Math.max(0,g.alloc??g.saved??0),0);
-  /* goals are paid first from plain investment accounts (XTB etc., no IKE/IKZE/OKI/PPK) – only the rest comes out of the cushion (audyt 2, K4) */
-  const onInv=cfg.accs.filter(a=>a.grp=='inv'&&!wrapOf(a)&&!isPodName(a.name)&&(a.cur||'PLN')=='PLN'&&(!owner||ownerOf(a)==owner)).reduce((x,a)=>x+Math.max(0,balance(cfg,live,a.id,at)),0);
-  const inGoals=Math.max(0,goalsAll-onInv);
-  const first=firstYm(live),past=[];for(let k=1;k<=6;k++){const m=addMonths(ym,-k);if(m<first)break;const e=aggTot(cfg,live,m).exp;if(e>0)past.push(e)}
-  const avgE=past.length?past.reduce((a,v)=>a+v,0)/past.length:agg(cfg,live,ym).exp,free=Math.max(0,pool-inGoals);
+  const pool=accs.reduce((x,a)=>x+balance(cfg,live,a.id,at),0),podIds=new Set(accs.map(a=>a.id)),accIds=new Set(cfg.accs.map(a=>a.id));
+  const GL=Object.values(goals||{}).filter(g=>g&&!g.deleted&&(!owner||(g.owner||'Wspólne')==owner)),gv=g=>Math.max(0,g.alloc??g.saved??0);
+  /* 💰 a goal kept on its own account (Z2, goal.acc): only a goal on a cushion account takes money from the cushion – one on a current
+     or investment account does not (przegląd 13.12); goals without an account – as before */
+  const onPod=GL.filter(g=>g.acc&&podIds.has(g.acc)).reduce((x,g)=>x+gv(g),0),noAcc=GL.filter(g=>!g.acc||!accIds.has(g.acc)).reduce((x,g)=>x+gv(g),0);
+  const goalsAll=onPod+noAcc;
+  /* goals without an account are paid first from plain investment accounts (XTB etc., no IKE/IKZE/OKI/PPK) – only the rest comes out of the cushion (audyt 2, K4) */
+  const onInv=cfg.accs.filter(a=>a.grp=='inv'&&!wrapOf(a)&&!isPodName(a.name)&&(a.cur||'PLN')=='PLN'&&(!owner||ownerOf(a)==owner))
+    .reduce((x,a)=>x+Math.max(0,balance(cfg,live,a.id,at)),0);
+  const inGoals=onPod+Math.max(0,noAcc-onInv);
+  const first=firstYm(live),past=[];for(let k=1;k<=6;k++){const m=addMonths(ym,-k);if(m<first)break;const e=aggTot(cfg,live,m,true).exp;if(e>0)past.push(e)}
+  const avgE=past.length?past.reduce((a,v)=>a+v,0)/past.length:agg(cfg,live,ym,true).exp,free=Math.max(0,pool-inGoals);
   return{accs,pool,inGoals,goalsAll,onInv,free,avgE,n:past.length,months:avgE>0?free/avgE:null,pod:accs.find(a=>!a.archived&&isPodName(a.name))||null}}
 /* average of each position over the previous n months that have any data (plan hint, "Wypełnij średnimi", anomalies) */
 /* the first month with any entry (remembered per list; sorting all dates every time was slow) */
 const FIRST=new WeakMap();export const firstYm=tx=>{let f=FIRST.get(tx);if(f==null){let m='9999';for(const t of tx)if(t.date&&t.date<m)m=t.date;f=m.slice(0,7);FIRST.set(tx,f)}return f};
 export function avgActuals(cfg,tx,ym,n=3){const first=firstYm(tx),sums={};let k=0;
   for(let i=1;i<=n;i++){const[y,m]=ym.split('-').map(Number),d=new Date(Date.UTC(y,m-1-i,1)).toISOString().slice(0,7);if(d<first)break;k++;
-    for(const[id,v]of Object.entries(actuals(cfg,tx,d)))sums[id]=(sums[id]||0)+v}
+    for(const[id,v]of Object.entries(actuals(cfg,tx,d,true)))sums[id]=(sums[id]||0)+v}
   const r={};if(k)for(const[id,v]of Object.entries(sums))if(v>0)r[id]=Math.round(v/k);return{avg:r,months:k}}
 /* unusually high spending this month: at least 40% and 100 zł above the 3-month average */
-export function anomalies(cfg,tx,ym){const{avg,months}=avgActuals(cfg,tx,ym,3);if(months<2)return[];const act=actuals(cfg,tx,ym),sm=subsMap(cfg);
+export function anomalies(cfg,tx,ym){const{avg,months}=avgActuals(cfg,tx,ym,3);if(months<2)return[];const act=actuals(cfg,tx,ym,true),sm=subsMap(cfg);
   return Object.entries(act).filter(([id,v])=>sm[id]?.cat.type=='exp'&&avg[id]&&v>=avg[id]*1.4&&v-avg[id]>=10000).map(([id,v])=>({sub:sm[id],v,avg:avg[id],pct:Math.round((v/avg[id]-1)*100)})).sort((a,b)=>(b.v-b.avg)-(a.v-a.avg))}
 /* seasonality (after a year of data): a month where a position costs at least 3× its usual month and 300 zł */
 export function seasonal(cfg,tx,ym){const first=firstYm(tx),[y,m]=ym.split('-').map(Number),start=new Date(Date.UTC(y-1,m-1,1)).toISOString().slice(0,7);
   if(first>start)return[];const sm=subsMap(cfg),per={};
-  for(let i=0;i<12;i++){const d=new Date(Date.UTC(y-1,m-1+i,1)).toISOString().slice(0,7);for(const[id,v]of Object.entries(actuals(cfg,tx,d)))if(v>0&&sm[id]?.cat.type=='exp')(per[id]=per[id]||{})[d]=v}
+  for(let i=0;i<12;i++){const d=new Date(Date.UTC(y-1,m-1+i,1)).toISOString().slice(0,7);for(const[id,v]of Object.entries(actuals(cfg,tx,d,true)))if(v>0&&sm[id]?.cat.type=='exp')(per[id]=per[id]||{})[d]=v}
   const out=[];for(const[id,ms]of Object.entries(per)){const tot=Object.values(ms).reduce((a,v)=>a+v,0);
     for(const[d,v]of Object.entries(ms)){const rest=(tot-v)/11;if(v>=30000&&v>=3*Math.max(rest,1))out.push({sub:sm[id],month:+d.slice(5),v})}}
   return out.sort((a,b)=>b.v-a.v)}
@@ -221,10 +240,10 @@ export function carStats(cfg,tx,pid,odo0=0){const sm=subsMap(cfg),L=tx.filter(t=
   return{cost,byCat,km,odo:odos.length?Math.max(...odos):odo0,l100:span>0&&after>0?after/span*100:null,litre:litSum>0?litCost/litSum:null,perKm:km>0?cost/km:null,n:L.length}}
 /* 💾 the backup file – one function for ⚙️ „Pobierz kopię” and the monthly e-mail (scripts/mail-lib.mjs), so the two never differ.
    BACKUP_KEYS = settings kept in households/main next to the maps of cfg; „Wczytaj kopię” puts them back */
-export const BACKUP_KEYS=['birth','closeM','reconM','checkIgnore','cascade','yearAcc','macro','limits','limitsSeen','payM','assetCls','assetM','advM','advW','advLog','advSand'];
+export const BACKUP_KEYS=['birth','closeM','reconM','checkIgnore','cascade','yearAcc','macro','limits','limitsSeen','payM','assetCls','assetM','advM','advW','advLog','advSand','onceMig'];
 export function backupDoc(D,now=new Date(),extra={}){const h=D.hraw||{};
   return{format:'budzet-mw-2',exported:now.toISOString(),cfg:D.cfg,savTarget:D.savTarget??h.savTarget??0,
-    ...Object.fromEntries(BACKUP_KEYS.map(k=>[k,h[k]??(k=='yearAcc'?'':{})])),
+    ...Object.fromEntries(BACKUP_KEYS.map(k=>[k,h[k]??(k=='yearAcc'||k=='onceMig'?'':{})])),
     tx:D.tx,plans:D.plans,inv:D.inv||{},goals:D.goals,slips:D.slips,hold:D.hold,debts:D.debts,...extra}}
 /* 📅 the same month a year earlier (Analiza → Miesiąc „Rok temu”): income, spending, put aside and the 3 categories that changed most;
    a month that still lasts (today in ym) is compared up to the same day; null = no entries a year ago */

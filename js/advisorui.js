@@ -135,17 +135,19 @@ const planOfWho=who=>advM()[who]?.plan||null;
 function planFor(owner){const o=ownF(owner);if(o=='Mati'||o=='Wercia')return planOfWho(o);if(advW().ank?.q64=='sep'&&o!='Wspólne')return null;return jointPlan(planOfWho('Mati'),planOfWho('Wercia'))}
 /* what the app already knows for the survey ([A]) */
 function ankCtx(who){const tx=liveOf(S.tx),today=td(),cur=today.slice(0,7),A=allocNow(who),R=realNow(who);let inc=0,exp=0,n=0;
-  for(let k=1;k<=6;k++){const g=aggTot(S.cfg,tx,addMonths(cur,-k));if(g.inc||g.exp){inc+=g.inc;exp+=g.exp;n++}}
+  for(let k=1;k<=6;k++){const g=aggTot(S.cfg,tx,addMonths(cur,-k),true);if(g.inc||g.exp){inc+=g.inc;exp+=g.exp;n++}}
   const incs=(S.cfg.incs||[]).filter(x=>x.who==who),kinds=[...new Set(incs.map(x=>x.kind))],birth=S.hraw?.birth?.[who]||'';
   let taxHint='';if(birth&&youngUntil(birth)>today&&kinds.some(k=>k=='uop'||k=='zlec'))taxHint='0';
   else if(kinds.some(k=>k=='uop'||k=='zlec')){let b=0,m=0;for(const[ym,sl]of Object.entries(S.slips||{})){if(!ym.startsWith(today.slice(0,4)))continue;let any=0;for(const x of Object.values(sl||{}))if(x?.who==who){b+=+x.base||0;any=1}m+=any}
     if(m)taxHint=b/m*12>12000000?'32':'12'}
-  const cush=cushionP(S.cfg,tx,S.goals,{ym:today.slice(0,7),at:addDays(today,1)}).free; // 🛟 the same cushion as the Savings card and the e-mail
+  const CP=cushionP(S.cfg,tx,S.goals,{ym:today.slice(0,7),at:addDays(today,1)}),cush=CP.free; /* 🛟 the same cushion as the Savings card and the e-mail */
+  /* months of the cushion: also the same average spending as the card (przegląd 13.12 – the survey used its own average) */
+  const podM=CP.months||0;
   const avgE=n?exp/n:0,dl=Object.entries(S.debts||{}).filter(([,d])=>!d.deleted&&d.dir=='owe').map(([id,d])=>({id,...d,left:debtStateP({id,...d},tx,today).left}));
   const cons=dl.filter(d=>d.kind!='hip'),mort=dl.filter(d=>d.kind=='hip'),wrapTxt=w=>{const L=S.cfg.accs.filter(a=>!a.archived&&wrapOf(a)==w&&ownerOf(a)==who);return L.length?'W aplikacji: '+L.map(a=>a.name).join(', ')+'.':''};
   const base=devP(A,{g:{cash:0,bond:0,stock:0,gold:0}}).base;
   return{birth,kinds,taxHint,wealth:A.total+R.work.net+R.home.net,base:base||A.total,wealthTxt:zl0(A.total+R.work.net+R.home.net)+(R.list.length?' (z nieruchomościami)':''),surplus:n?(inc-exp)/n:0,surplusTxt:n?`${zl0((inc-exp)/n)} miesięcznie (${inc?Math.round((inc-exp)/inc*100):0}% przychodów)`:'za mało danych',
-    exp:avgE,expTxt:zl0(avgE),podM:avgE?cush/avgE:0,podMTxt:avgE?(cush/avgE).toFixed(1).replace('.',',')+' mies.':'—',cush,debtsTxt:cons.map(d=>`${d.name} ${zl0(d.left)}`).join(', '),mortTxt:mort.map(d=>`${d.name} ${zl0(d.left)}`).join(', '),
+    exp:CP.avgE>0?CP.avgE:avgE,expTxt:zl0(CP.avgE>0?CP.avgE:avgE),podM,podMTxt:CP.avgE>0?podM.toFixed(1).replace('.',',')+' mies.':'—',cush,debtsTxt:cons.map(d=>`${d.name} ${zl0(d.left)}`).join(', '),mortTxt:mort.map(d=>`${d.name} ${zl0(d.left)}`).join(', '),
     ikeTxt:wrapTxt('ike'),ikzeTxt:wrapTxt('ikze'),realTxt:R.list.map(x=>x.name).join(', '),hasHome:R.list.some(x=>x.home),hasRent:R.list.some(x=>x.use=='rent'),zl:zl0,debtList:dl}}
 function saveAns(q,v,who=S.who){const k=q.w?'advW':'advM';
   if(q.w){const W=advW();S.hraw={...S.hraw,advW:{...W,ank:{...(W.ank||{}),[q.id]:v},at:Date.now()}};merge(H,{advW:{ank:{[q.id]:v},at:Date.now()}})}

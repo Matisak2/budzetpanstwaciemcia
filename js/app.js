@@ -8,9 +8,9 @@ import {HUES,OWN,OWN_COL,SEASON,catHue,pastel,seed,tint} from './data.js';
 import {IICON,limitOf,paidInYear,wrapOf,intOf,intLabel} from './inv.js';
 import {saveSplitP} from './today.js';
 import {yearBody,yearStats} from './report.js';
-import {cushionP,findSumP,avgActuals,actuals,agg,balance,cleanCat,liveOf,status,subsMap,savFlow,savIds,firstYm,planOf,yearPlanOf,yearSubs,fixedTwin,fixedPlanGap,fixedWho,ownerOf,payAuto} from './logic.js';
+import {cushionP,findSumP,avgActuals,actuals,agg,balance,cleanCat,liveOf,status,subsMap,savFlow,savIds,firstYm,planOf,yearPlanOf,yearSubs,fixedTwin,fixedPlanGap,fixedWho,ownerOf,payAuto,untilOf} from './logic.js';
 import {$,MN,MNG,addDays,addMonths,clone,daysIn,esc,f2,fmtIn,ls,sleep,td,zl,zl0,money,curSym,fxPlus,fxTxt,priv,plu,dmy} from './util.js';
-import {infoH,infoTog,auth,fdb,applySeason,DEMO,S,catL,greetH,showTour,showNews,maybeIntro,askBirth,celebrate,coinSum,editRound,setKotki,toast,err,ask,CUR,accCur,isP,am,fxOf,fxSmall,stripFx,accOpts,H,MARKET,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,fromDoc,saveCfg,saveCat,liveById} from './core.js';
+import {infoH,infoTog,auth,fdb,applySeason,DEMO,S,catL,greetH,showTour,showNews,maybeIntro,askBirth,celebrate,coinSum,editRound,setKotki,toast,err,ask,CUR,accCur,isP,am,fxOf,fxSmall,stripFx,accOpts,H,MARKET,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,fromDoc,saveCfg,saveCat,liveById,putTxs} from './core.js';
 import {catColor,refundsOf,setType,updCoin,updFx,updSave,autoWho,closePick,RMETA,phMeterH,openTx,closeSheet,saveTx,delTx,markRefund,wireSheet} from './sheet.js';
 import {inPool,restoreGoal,subTx,payChipH,setPay,pbudH,lockWho,askWhoLock,editInt,setPlan,planToFixed,fixPlan,copyPlan,addAcc,editAcc,addSub,subMenu,hideSub,editCat,addCat,ACCTAB,setAccTab,moveAcc,moveCat,lookApply,setHide,setLook,lookH,setWho,fixedPaid,editFixed,toggleFixed,invAccStats,goalOwner,poolNow,goalProgress,editGoal,allocGoal,setSavTarget,setSub,recAccs,setRecScope,openRecon,closeRecon,recSum,applyRecon,addSavAcc,editSavAcc,exportJson,META,importFile,amtQuery,txMatches,txRowH,txListH,setQ,setF,clearF,togF} from './actions.js';
 import {segL,fixSegH,setFixSub,setFixWho,setPayView,payH,fixYearH,deletedH,restoreTx,changesH,siriHelp,widgetHelp,ulgaInfo,editInc,openSlip,closeSlip,slipCalc,slipRow,slipCopy,slipSuggest,slipNetto,slipReal,slipH,saveSlip,delSlip,pensLinkH,linkInc,openSubs,subKeep,subEdit,subDrop} from './salary.js';
@@ -96,6 +96,8 @@ export function render(){if(rq){cancelAnimationFrame(rq);rq=0}
       <div class="kpi k-ro"><div class="l">Wydatki</div><div class="v num">${zl(exp)}${fxSmall(FX.exp)}</div><div class="s">plan ${zl0(pexp)}${pct(exp,pexp)}</div></div>
       <div class="kpi k-sk"><div class="l">Bilans miesiąca</div><div class="v num">${zl(inc-exp)}</div><div class="s">plan ${zl0(pinc-pexp)}</div></div>
       <button class="kpi k-in kbtn" onclick="showWealth()" aria-label="Na kontach – pokaż konta"><div class="l">Na kontach ›</div><div class="v num">${zl(tot('cur'))}${fxSmall(totFx('cur'))}</div><div class="s">${S.cfg.accs.some(a=>a.grp=='sub')?`subkonta ${zl0(tot('sub'))}${fxPlus(totFx('sub'))} · `:''}oszczędności ${zl0(savEnd)}</div>${savDelta?`<div class="tr">${trendH(savDelta)}</div>`:''}</button></div>`;
+    {const on=agg(S.cfg,tx,S.ym).once;if(on>0)h+=`<div class="note once">🔸 W wydatkach <b class="num">${zl(on)}</b> jednorazowych zakupów
+      · zwykły miesiąc <b class="num">${zl(exp-on)}</b> – średnie i podpowiedzi liczą się bez nich.</div>`}
     if(flowM.flow||flowM.gain||tg)h+=`<button class="alert info savl" onclick="goTab('sav')"><b>🐷 Odłożone w tym miesiącu: <span class="num ${flowM.flow<0?'t-exp':''}">${flowM.flow>0?'+':''}${zl(flowM.flow)}</span>${tg?` z ${zl0(tg)}`:''}</b><span class="mini">wpłaty na oszczędności i inwestycje${tg?` · ${Math.max(0,Math.round(flowM.flow/tg*100))}% celu`:''}${flowM.gain?` · inwestycje ${flowM.gain>0?'zarobiły':'straciły'} ${zl0(Math.abs(flowM.gain))}`:''}</span></button>`;
     h+=`<button class="anabtn" onclick="goTab('ana')"><span>📈</span><b>Analiza</b><small>wykresy, podsumowanie, Mati ↔ Wercia</small><i>›</i></button>`;
     /* filter: everything / positions over plan (incl. spending without a plan) / positions with no plan */
@@ -156,7 +158,7 @@ export function render(){if(rq){cancelAnimationFrame(rq);rq=0}
     const isCur=td().startsWith(S.ym),today=+td().slice(8),all=allF.filter(f=>fw=='all'||fixedWho(S.cfg,f)==fw).sort((a,b)=>(+a.day)-(+b.day)||a.name.localeCompare(b.name,'pl'));
     const row=(f,paid)=>{const inc=f.kind=='inc',late=!paid&&isCur&&today>Math.min(+f.day,daysIn(S.ym)),tw=!paid&&!inc&&f.kind!='tr'?fixedTwin(S.cfg,liveOf(S.tx),f,S.ym):null;
       const ppk=paid&&inc?liveOf(S.tx).filter(t=>t.ppkOf===paid.id):[];
-      return`<div class="fx ${paid?'done':''}"><button class="box${paid&&S.justChecked==f.id?' pop':''}" role="checkbox" aria-checked="${!!paid}" aria-label="${esc(f.name)}" onclick="toggleFixed('${f.id}')">${paid?'✓':''}</button><button class="info" onclick="editFixed('${f.id}')"><b>${esc(f.name)}</b><span class="mini">${paid?(inc?'wpłynęło ':'zapłacono ')+paid.date.slice(8)+'.'+paid.date.slice(5,7)+' · '+esc(accN(paid.acc))+(ppk.length?' · PPK '+zl0(ppk.reduce((a,t)=>a+t.amount,0)):''):(tw?`<span class="t-inc">💡 jest podobny wpis z ${tw.date.slice(8)}.${tw.date.slice(5,7)} – stuknij kwadracik, żeby połączyć</span> · `:late?`<span class="late">${inc?'czeka na odhaczenie':'po terminie'}</span> · `:'')+(inc?'zwykle do ':'termin do ')+f.day+'. · '+esc(accN(f.acc))+(f.kind=='tr'?' → '+esc(accN(f.to)):'')+(inc&&f.ppk?' · z PPK':'')}${f.until&&!inc?` · <span class="${f.until<addDays(td(),62)?'late':''}">📄 umowa do ${f.until.split('-').reverse().join('.')}</span>`:''}</span></button><span class="num ${inc?'t-inc':''}">${paid?am(paid.amount,paid.acc):inc&&f.vary?'—':(inc?'~':'')+am(f.amount,f.acc)}</span></div>`};
+      return`<div class="fx ${paid?'done':''}"><button class="box${paid&&S.justChecked==f.id?' pop':''}" role="checkbox" aria-checked="${!!paid}" aria-label="${esc(f.name)}" onclick="toggleFixed('${f.id}')">${paid?'✓':''}</button><button class="info" onclick="editFixed('${f.id}')"><b>${esc(f.name)}</b><span class="mini">${paid?(inc?'wpłynęło ':'zapłacono ')+paid.date.slice(8)+'.'+paid.date.slice(5,7)+' · '+esc(accN(paid.acc))+(ppk.length?' · PPK '+zl0(ppk.reduce((a,t)=>a+t.amount,0)):''):(tw?`<span class="t-inc">💡 jest podobny wpis z ${tw.date.slice(8)}.${tw.date.slice(5,7)} – stuknij kwadracik, żeby połączyć</span> · `:late?`<span class="late">${inc?'czeka na odhaczenie':'po terminie'}</span> · `:'')+(inc?'zwykle do ':'termin do ')+f.day+'. · '+esc(accN(f.acc))+(f.kind=='tr'?' → '+esc(accN(f.to)):'')+(inc&&f.ppk?' · z PPK':'')}${f.until&&!inc?(u=>` · <span class="${u<addDays(td(),62)?'late':''}">📄 umowa do ${dmy(u)}${f.renew=='y'?' (sama się przedłuża)':''}</span>`)(untilOf(f,td())):''}</span></button><span class="num ${inc?'t-inc':''}">${paid?am(paid.amount,paid.acc):inc&&f.vary?'—':(inc?'~':'')+am(f.amount,f.acc)}</span></div>`};
     const block=(kind)=>{const fx=all.filter(f=>(f.kind||'exp')==kind),inc=kind=='inc',trf=kind=='tr';if(!fx.length&&fw!='all')return'';
       /* no fixed income (rent etc.) – only a small button, not an empty section */
       if(inc&&!fx.length)return`<button class="btn sm" style="align-self:flex-start" onclick="editFixed(null,'inc')">📥 + Przychód stały (np. najem)</button>`;
@@ -448,6 +450,16 @@ function loadAutoInfo(){if(!S.uid)return;Promise.all(['maillog','autoval'].map(k
 function loadThermo(){if(!S.uid||Date.now()-thermoAt<6*36e5)return;thermoAt=Date.now();
   getDoc(doc(MARKET(),'thermo')).then(d=>{const m={...S.market};if(d.exists())m.thermo=clone(d.data());else delete m.thermo;S.market=m;renderSoon()}).catch(()=>{thermoAt=0})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')loadThermo()});
+/* 🔸 one-time (Y2, przegląd 13.12.2026): the big October purchases marked as jednorazowe – only ids are here (the repo is public);
+   on the first logged-in phone, once both the household and the entries came from the server; only entries that exist,
+   are not deleted and have no „once” yet (so a mark removed later by hand stays removed); then onceMig = the date in households/main */
+const ONCE_MIG=('tmvwob138qfqy tmvo4e0u9caqr tmvfmdz9aafjn tmvfm1cb1srli tmvfm0y39gcoy tmvfm3a8qfjgq tmvfm44w59xox tmvfm0i5xqn6l tmvfm3kekeri5'
+  +' tmvfm3su18nhe tmvs09tu9atbg tmvs0acgvczd9 tmvee4x7rzswo tmvee5dhx78zy tmvblgk1v2svw tmvee4g88ig7l tmvee3rw5suvk').split(' ');
+let onceMigRun=false;
+async function onceMig(){if(DEMO||onceMigRun||!S.hSrv||!S.txSrv||!S.hraw||S.hraw.onceMig)return;onceMigRun=true;
+  const ids=new Set(ONCE_MIG),L=S.tx.filter(t=>ids.has(t.id)&&!t.deleted&&!('once' in t)&&t.type=='exp').map(t=>[t.date.slice(0,7),t.id,{once:true}]);
+  if(L.length&&!await putTxs(L)){onceMigRun=false;return}
+  merge(H,{onceMig:td()})}
 onAuthStateChanged(auth,u=>{unsub.forEach(f=>f());unsub=[];
   $('login').hidden=!!u;$('main').hidden=!u;
   if(!u){S.cfg=null;return}
@@ -458,7 +470,7 @@ onAuthStateChanged(auth,u=>{unsub.forEach(f=>f());unsub=[];
   $('app').innerHTML=`<div class="load">${kotki.mode=='off'?'':scene('window')}Wczytywanie budżetu…</div>`;
   const onErr=e=>{err(e);if(e?.code=='permission-denied')$('app').innerHTML='<div class="load">Brak dostępu do danych.<br><br>Sprawdź reguły Firestore albo czy ten e-mail jest na liście.</div>'};
   unsub.push(onSnapshot(H,s=>{
-    if(s.exists()){const raw=s.data(),c=fromDoc(clone(raw));const leg=c.legacy;delete c.legacy;S.hraw=raw;S.cfg=c;if(!S.pushReady)S.pushReady=checkPush();S.savTarget=raw.savTarget||0;renderSoon();setTimeout(maybeIntro,700);if(leg&&!s.metadata.fromCache)saveCfg();
+    if(s.exists()){const raw=s.data(),c=fromDoc(clone(raw));const leg=c.legacy;delete c.legacy;S.hraw=raw;S.hSrv=!s.metadata.fromCache;onceMig();S.cfg=c;if(!S.pushReady)S.pushReady=checkPush();S.savTarget=raw.savTarget||0;renderSoon();setTimeout(maybeIntro,700);if(leg&&!s.metadata.fromCache)saveCfg();
       /* (one-time changes of 2025–26 – IKE/IKZE/PPK/shared accounts, „Zwroty”, subaccounts – removed in Oct 2026: done long ago, and the default accounts have them) */
       if(!leg&&!s.metadata.fromCache&&c.cats.some(k=>k.hue==null))c.cats.forEach((k,i)=>{if(k.hue==null){k.hue=HUES[i%HUES.length];saveCat(k)}});}
     else if(!s.metadata.fromCache&&!seeding){seeding=true;S.cfg=seed();renderSoon();saveCfg()}
@@ -466,7 +478,7 @@ onAuthStateChanged(auth,u=>{unsub.forEach(f=>f());unsub=[];
   /* only the sync state changed (e.g. the server confirmed a write) – the label, not the whole list and screen again */
   unsub.push(onSnapshot(MC(),{includeMetadataChanges:true},s=>{if(S.months&&s.docChanges&&!s.docChanges().length)return syncLabel(s.metadata);const all=[];S.months=new Set();
     s.docs.forEach(d=>{S.months.add(d.id);const m=d.data()?.tx||{};for(const[id,t]of Object.entries(m))all.push({id,...t})});
-    S.tx=all;syncLabel(s.metadata);renderSoon()},onErr));
+    S.tx=all;S.txSrv=S.txSrv||!s.metadata.fromCache;onceMig();syncLabel(s.metadata);renderSoon()},onErr));
   unsub.push(onSnapshot(PLC(),{includeMetadataChanges:true},s=>{const p={};s.docs.forEach(d=>p[d.id]={...d.data()});S.plans=p;S.plansSrv=!s.metadata.fromCache;renderSoon()},onErr));
   unsub.push(onSnapshot(META(),s=>{S.backup=s.exists()?s.data():null;renderSoon()},onErr));
   unsub.push(onSnapshot(RMETA(),s=>{S.rcptMeta=s.exists()?s.data():null;if(S.tab=='set')renderSoon()},onErr));

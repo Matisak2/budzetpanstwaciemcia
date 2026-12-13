@@ -22,8 +22,8 @@ Raport przychodzi do Matiego i Werci jako mail z Gmaila Matiego. Ustalenia Matie
 - Nic nie trzeba instalować: skrypt używa tylko plików `js/` i `scripts/mail-lib.mjs` (Node 18+).
 - Uruchom: `node scripts/raport-dane.mjs <plik.json.gz> RRRR-MM > <scratchpad>/dane.json`.
 - Co jest w wyniku:
-  - `summary` – te same obliczenia co aplikacja i mail z podsumowaniem; **kwoty w groszach**,
-  - pozostałe pola – **kwoty w złotych**: `positions` (każda pozycja miesiąc po miesiącu + plany), `newMonthPlan`, `accounts` (salda na początek i koniec M), `entries` (wszystkie wpisy M), `fixed`, `yearly`, `debts`, `goals`, `projects`.
+  - `summary` – te same obliczenia co aplikacja i mail z podsumowaniem; **kwoty w groszach**; kategorie (`cat`) i pozycje (`sub`, „Kategoria / Pozycja”) są już po nazwach,
+  - pozostałe pola – **kwoty w złotych**: `positions` (każda pozycja miesiąc po miesiącu + plany), `newMonthPlan`, `accounts` (salda na początek i koniec M), `entries` (wszystkie wpisy M), `fixed`, `yearly`, `debts` (tylko niespłacone: `left` = ile zostało na koniec M, `rate` = oprocentowanie), `goals`, `projects`.
 - `offBudget:true` = projekt poza budżetem (np. wyjazd) albo „🤝 Za kogoś”. Pokaż osobno, nie wliczaj do budżetu.
 - `once:true` (po etapie Y2) = 🔸 jednorazowe. Liczy się do miesiąca, ale nie do porównań i średnich. Wypisz je osobno.
 - **Poprzedni raport:** znajdź w Gmailu `in:sent subject:"Raport miesięczny"` (najnowszy przed M) i przeczytaj jego rady oraz limity. Sekcja 7 je rozlicza.

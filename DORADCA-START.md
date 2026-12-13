@@ -1,16 +1,18 @@
-# 🧭 Doradca – instrukcja dla nowego okna Claude (czytaj w całości przed pracą)
+# 🧭 Doradca – instrukcja dla nowego okna Claude (czytaj przed pracą przy doradcy)
 
-Ten plik zastępuje długie rozmowy z 13–14.11.2026, w których powstał plan (także drugą rozmowę 14.11 o nieruchomościach, klasach aktywów i ankiecie – decyzje 10–20, oraz trzecią – decyzje 21–25). **Stan: WSZYSTKIE etapy D1a–D7 zrobione 14.11 (`advisor.js`, `advisorui.js`, automat: `market/thermo` i ceny z listy życzeń). Dalej – tylko poprawki na prośbę Matiego i coroczny przegląd (lista ETF-ów, koszty XTB, limity, zasady OKI); ceny mieszkań z raportów NBP w automacie – nie zrobione, źródło niesprawdzone; Mati i Wercia wypełnili ankiety); Mati chce po każdym etapie pytania „czy robić następny”. Decyzje 25–26: własne mieszkanie osobno, poza proporcjami; wszystkie etapy jednego dnia, jeden po drugim (każdy osobno testowany i wysyłany).** Nowe okno nie zna tej rozmowy – wszystko, co potrzebne, jest tutaj i w plikach wymienionych niżej.
+**Stan: doradca gotowy** – etapy D1a–D7 zrobione 14.11.2026 (`js/advisor.js` – obliczenia, `js/advisorui.js` – ekrany; automat: `market/thermo` i ceny z listy życzeń). Mati i Wercia wypełnili ankiety. Dalej: tylko poprawki na prośbę Matiego i coroczny przegląd (niżej). Nie zrobione: ceny mieszkań z raportów NBP w automacie (źródło niesprawdzone).
 
-## 1. Zanim cokolwiek zrobisz
+**Historia** (przegląd 13.12.2026 – pliki usunięte, zostają w git): pełny plan `DORADCA-plan.md` (punkt 0 = decyzje Matiego, punkt 13 = lista ETF-ów ze zrzutów XTB, 14–15 = klasy aktywów i nieruchomości), wiedza z lektury bloga Marcina Iwucia `DORADCA-notatki.md` (sekcje A–G: zasady kont, liczby, kryzysy u00/u07 cytowane w komentarzach `advisor.js`) i dziennik pracy `DORADCA-stan.md`. Odczyt: `git show 5963121:DORADCA-plan.md` (tak samo dla dwóch pozostałych). Przy liczbach do testów sięgaj do notatek z historii, nie do pamięci.
+
+## 1. Zanim cokolwiek zmienisz
 1. `git pull origin main`, `git log -5` (zasady wielu okien z `CLAUDE.md`).
-2. Przeczytaj w tej kolejności:
-   - `CLAUDE.md` (zasady pracy – obowiązują w całości) i potrzebne części `ARCHITEKTURA.md` (szczegóły modułów i danych),
-   - **`DORADCA-plan.md`** – plan; **punkt 0 „Decyzje Matiego” jest nadrzędny** wobec reszty tekstu,
-   - `PLAN.md` → „Część 8 – Doradca” (co już odhaczone),
-   - `DORADCA-notatki.md` – wiedza merytoryczna (liczby, zasady kont, przykłady do testów). Czytaj sekcje potrzebne w danym etapie; przy liczbach do testów – zawsze stąd, nie z pamięci.
-3. Ustal, który etap jest następny (pierwszy nieodhaczony D1a, D1b, D2…D7 w `PLAN.md`). **Etap zaczynasz dopiero na wyraźną komendę Matiego** („zrób D1a” itp.). Przed etapem poproś o kopię (⚙️ → Pobierz kopię).
-4. Przed etapem napisz Matiemu krótko (po polsku, prosto) plan etapu: co zobaczy w aplikacji, gdzie; poczekaj na „ok”, jeśli coś jest niejasne.
+2. Przeczytaj `CLAUDE.md` (zasady pracy – obowiązują w całości), potrzebne części `ARCHITEKTURA.md` (`grep -n advisor`) i ten plik; plan / notatki z historii git – gdy zmiana dotyka decyzji albo liczb.
+3. Zmianę zaczynasz dopiero na komendę Matiego, po kopii (⚙️ → Pobierz kopię); najpierw krótko i prosto napisz, co zobaczy w aplikacji.
+
+## 1a. Coroczny przegląd (np. w styczniu)
+- Limity IKE / IKZE / OKI (`LIMITS`, `OKI_*` w `inv.js`) – automat proponuje limity, potwierdza się je w Oszczędnościach.
+- Lista ETF-ów (`advisor.js`): TER, ISIN, wielkość funduszu – sprawdź u dostawcy (KID), wpisz datę „stan na”. Lista 14.11.2026: VWCE.DE, FWIA.DE, ISAC.UK, SWDA.UK, VHVE.UK, EMIM.UK, VFEA.DE (ALLW usunięty na prośbę Matiego).
+- Koszty XTB (prowizja 0, 0,5% za wymianę waluty) i zasady OKI – czy się nie zmieniły.
 
 ## 2. Najważniejsze decyzje (skrót punktu 0 planu)
 - **PPK nie istnieje dla doradcy**: nie liczyć w kole, w proporcjach, w bramkach, w ankiecie, w celach. Konta z `wrap:'ppk'` pomijać.

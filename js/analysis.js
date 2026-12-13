@@ -103,7 +103,7 @@ export function anaMonth(ctx){const{cfg,tx,ym}=ctx,sm=subsMap(cfg),cats=Object.f
   const mName=MN[+ym.slice(5)-1].toLowerCase(),prevName=MN[+addMonths(ym,-1).slice(5)-1].toLowerCase();
   let h=`<div class="kpis">
     <div class="kpi k-em"><div class="l">Przychody</div><div class="v num">${zl(A.inc)}</div><div class="s">${deltaH(A.inc,Pm.inc,true)||'&nbsp;'}</div></div>
-    <div class="kpi k-ro"><div class="l">Wydatki</div><div class="v num">${zl(A.exp)}</div><div class="s">${deltaH(A.exp,Pm.exp,false)||'&nbsp;'}</div></div>
+    <div class="kpi k-ro"><div class="l">Wydatki</div><div class="v num">${zl(A.exp)}</div><div class="s">${A.once?`w tym 🔸 ${zl0(A.once)}<br>`:''}${deltaH(A.exp,Pm.exp,false)||'&nbsp;'}</div></div>
     <div class="kpi k-sk"><div class="l">Bilans miesiąca</div><div class="v num">${zl(bal)}</div><div class="s">${deltaH(bal,pbal,true)||'&nbsp;'}</div></div>
     <div class="kpi k-in"><div class="l">Odłożone</div><div class="v num">${prate===null?'—':prate.toFixed(0)+'%'}</div><div class="s">${zl0(put)} z przychodów${pprate!==null&&prate!==null?` · ${prevName}: ${pprate.toFixed(0)}%`:''}<br>zostaje z przychodów: ${rate===null?'—':rate.toFixed(0)+'%'}</div></div></div>
     ${Pm.inc||Pm.exp?`<div class="mini" style="text-align:center">${live?`⏳ Miesiąc jeszcze trwa – strzałki porównują z: ${prevName} do ${upTo}. dnia.`:`Strzałki porównują z miesiącem: ${prevName}.`}</div>`:''}`+fxNote(A.fx);

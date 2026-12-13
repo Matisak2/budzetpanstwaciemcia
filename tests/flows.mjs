@@ -61,6 +61,20 @@ await step('Taki wpis już jest',async()=>{const n0=await E(()=>S.tx.length);awa
   if(!/Taki wpis już jest/.test(await E(()=>T.dlg())))return 'brak pytania o duplikat';await no();await E(()=>T.Sh.closeSheet());
   return await E(n0=>S.tx.length===n0&&T.find('robot wydatek').length===1,n0)||'zapisało drugi raz'});
 
+/* 3a. 🔸 jednorazowe (Y2): the button only from 300 zł; marked → once:true, unmarked on edit → once:false; then the robot's entry goes away */
+await step('Jednorazowe 🔸 – zaznacz, zapisz, odznacz',async()=>{await E(()=>T.add({a:'12,34',sub:T.subs[0],acc:T.acc,date:T.day,note:'robot 🔸'}));
+  if(!await E(()=>document.getElementById('monce').hidden))return 'przycisk 🔸 przy 12,34 zł';
+  await E(()=>{const ma=document.getElementById('ma');ma.value='350';ma.dispatchEvent(new Event('input'))});
+  if(await E(()=>document.getElementById('monce').hidden))return 'brak przycisku 🔸 przy 350 zł';
+  await E(()=>document.getElementById('monce').click());await save();
+  const r1=await E(()=>{const L=T.find('robot 🔸');if(L.length!==1)return 'wpisów: '+L.length;window.__oid=L[0].id;const d=T.doc(T.ym)[L[0].id];
+    return L[0].once===true&&d?.once===true||'bez once: '+JSON.stringify(d)});if(r1!==true)return r1;
+  await E(()=>{openTx(__oid)});await wait(150);
+  if(await E(()=>document.getElementById('monce').getAttribute('aria-pressed'))!=='true')return 'przy edycji 🔸 nie jest zaznaczone';
+  await E(()=>document.getElementById('monce').click());await save();
+  const r2=await E(()=>{const t=T.live(__oid)[0],d=T.doc(T.ym)[__oid];return !!t&&!t.once&&d?.once===false||'po odznaczeniu: '+JSON.stringify(d)});
+  await E(()=>T.Sh.delTx(__oid));await wait(350);return r2});
+
 /* 4. a refund: income on the expense's position, the account up; deleting the expense deletes the refund too; „Cofnij” brings both back */
 await step('Zwrot i usunięcie razem z wydatkiem',async()=>{await E(()=>{T.Sh.closeSheet();T.Sh.markRefund(__id)});await wait(200);
   await E(()=>{document.getElementById('f_a').value='4,34'});await ok();

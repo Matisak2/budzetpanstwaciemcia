@@ -3,7 +3,7 @@
 Zrób pełny, uczciwy audyt naszej aplikacji budżetowej: przejrzyj każdy ekran, funkcję, moduł i plik. Nie szukasz pochwał – szukasz błędów, rzeczy zbędnych, przekombinowanych i brakujących. Cel: perfekcyjna, wielofunkcyjna, szybka i prosta w codziennym użyciu aplikacja budżetowa dla dwojga.
 
 ## Poprzedni audyt – zacznij od niego
-To nie jest pierwszy audyt. **Poprzedni audyt** = najnowszy katalog `reports/audyt*/` z plikiem `00-RAPORT.md` (pierwszy: `reports/audyt/` z 23.11.2026).
+To nie jest pierwszy audyt. **Poprzedni audyt** = najnowszy katalog `reports/audyt*/` z plikiem `00-RAPORT.md`; jeśli takiego nie ma – sekcja „Otwarte sprawy” na końcu `PLAN.md` (raport audytu 2 z 23–24.11.2026 i przegląd 13.12.2026; pełny raport w historii git: `git show 5963121:reports/audyt-2026-11-23/00-RAPORT.md`).
 - **Nowy raport zapisujesz w nowym katalogu** `reports/audyt-RRRR-MM-DD/` (data startu tego audytu) – dalej w tym tekście **KATALOG**. Starego katalogu nie zmieniaj w trakcie pracy (to Twoje źródło); usuwasz go dopiero na końcu (etap 10).
 - Z poprzedniego audytu **przenosisz tylko sprawy otwarte**. Zrobione i odrzucone nie wracają do nowego raportu – zostaje po nich jedna linijka w tabeli z etapu 0 i ślad w historii git.
 - Co jest zrobione / odrzucone, ustalasz z: `PLAN.md` (`[x]` = zrobione; `[–]`, „nie robimy”, „Rezygnujemy”, „Mati: nie” = odrzucone; „Później”, „na później”, „Styczeń 2027” = odłożone, czyli nadal otwarte), `PLAN-archiwum.md`, `NAPRAWIONE.md` poprzedniego audytu i `git log` od daty poprzedniego audytu. **Każdą sprawę „otwartą” sprawdź na nowo w obecnym kodzie** – mogła zostać naprawiona przy innej okazji albo przestać mieć sens.
@@ -22,7 +22,7 @@ To nie jest pierwszy audyt. **Poprzedni audyt** = najnowszy katalog `reports/aud
 - **Wszystko inne tylko proponujesz** – większe błędy, porządki w kodzie, przyspieszenia, uproszczenia, usunięcia, nowe funkcje. Bez zgody Matiego tego nie zmieniasz. Masz wątpliwość, czy coś jest „oczywiste i drobne” → nie naprawiaj, opisz w raporcie.
 
 ## Kontekst
-- Najpierw przeczytaj `CLAUDE.md` (zasady) i `ARCHITEKTURA.md` (architektura, model danych), `PLAN.md`, `DORADCA-START.md`, `DORADCA-stan.md`, a w razie potrzeby `PLAN-archiwum.md` i `DORADCA-plan.md` (tam są decyzje Matiego). Zrób `git pull origin main` i przeczytaj `git log -20`.
+- Najpierw przeczytaj `CLAUDE.md` (zasady) i `ARCHITEKTURA.md` (architektura, model danych), `PLAN.md`, `DORADCA-START.md`, a w razie potrzeby `PLAN-archiwum.md` i plan doradcy z historii git (decyzje Matiego – jak odczytać: `DORADCA-START.md`). Zrób `git pull origin main` i przeczytaj `git log -20`.
 - Właściciel (Mati) jest lekarzem i nie programuje. Z aplikacji korzystają codziennie dwie osoby (Mati i Wercia) na iPhone'ach, jako PWA. Ważna jest estetyka: delikatne pastele, zaokrąglenia, Nunito, kotki Bailey i Ivo.
 - Kod to ok. 1,2 MB w długich liniach – **nie czytaj go „na raz”**, czytaj modułami i fragmentami.
 - **Nic nie jest święte** – możesz zaproponować uproszczenie albo usunięcie czegokolwiek (także kotków, Doradcy, zamknięcia miesiąca, ciekawostek), jeśli uczciwie uważasz, że tak będzie lepiej. Ale to tylko propozycja – decyzję podejmuje Mati.
