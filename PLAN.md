@@ -302,4 +302,5 @@ Polecenie dla okna: **`PROMPT-jednorazowe.md`** („Zrób etap według `PROMPT-j
 ## 🔍 Raport miesięczny Claude (Mati 11.12)
 - [x] Automat: „🔍 Kopia na koniec miesiąca” 1. dnia tuż po północy, tylko do Matiego (`mailPlan.mbak`)
 - [x] Próbny raport za listopad 2026 – wysłany Matiemu 11.12
-- [ ] Po akceptacji Matiego: comiesięczne zadanie Claude 1. dnia o 6:00 (zapas 8:00 i 10:00), raport do obojga, ton bezpośredni; wpis w „Co nowego”
+- [x] Mati 13.12: „Raport OK” → comiesięczne zaplanowane zadanie Claude (konto Matiego) 1. dnia o 6:00, zapas 8/10/12; instrukcja `PROMPT-raport.md`, liczby `scripts/raport-dane.mjs` (dane tylko w sesji, nic do repo); raport do obojga, ton bezpośredni; Co nowego v80, Pomoc
+- [ ] Etap Y2 (🔸 jednorazowe) bierze kolejny numer Co nowego (81)

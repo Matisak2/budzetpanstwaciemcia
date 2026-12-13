@@ -51,7 +51,7 @@ Część wpisów jest poniżej 300 zł. Migracja oznacza je mimo to, bo to jedne
 Wpisy, których nie ma albo są usunięte, pomiń po cichu. Po wdrożeniu powiedz Matiemu, ile wpisów oznaczono: widać to w telefonie, np. w Analizie października.
 
 ## Na koniec (jak każdy etap)
-- `NEWS` w `help.js` i `NEWS_V` w `guide.js`: kolejny wolny numer `v` (w chwili pisania ostatni to 79; sprawdź, czy inne okno nie zajęło 80).
+- `NEWS` w `help.js` i `NEWS_V` w `guide.js`: kolejny wolny numer `v` (80 zajął raport miesięczny – weź 81, chyba że inne okno zajęło też ten).
 - `HELP` w `help.js`: wpis „🔸 Jednorazowe” z `v` = numer NEWS. Opisz różnicę z 🏷️ projektem jednorazowym: projekt wyrzuca wydatek **poza budżet**, a 🔸 zostawia go w budżecie i planie, tylko nie psuje średnich.
 - `ARCHITEKTURA.md`: pole `once`, opcja w `logic.js`, migracja `onceMig`.
 - Testy:
