@@ -289,3 +289,17 @@ Decyzje Matiego: spłaty i cele; drobne do Wolne; spłacone → do Wolne; „Roz
 - [x] 🔍 Lupa z sumą: wydane (po zwrotach), w tym roku, w tym miesiącu, wpłynęło, od kiedy
 - [x] 🗓️ Wypłata w święto → dzień roboczy przed (jak w weekend)
 - Czeka: zrzut „📊 Czego używamy” w połowie grudnia (wtedy decyzje o schowaniu części Doradcy, Wrapped + Podsumowanie roku, kaskadzie, krótszym Budżecie); kopia ze zdjęciami co kwartał i „paragon → kwota” – na razie nie
+
+## Etap Y2. 🔸 Jednorazowe (Mati 13.12: „zrób to” – w osobnym oknie)
+Pomysł z próbnego raportu miesięcznego Claude. Decyzje Matiego: próg 300 zł; październikowe duże zakupy oznaczyć (migracja po `id`).
+Polecenie dla okna: **`PROMPT-jednorazowe.md`** („Zrób etap według `PROMPT-jednorazowe.md`”).
+- [ ] Przełącznik „🔸 Jednorazowe” w okienku wydatku (od 300 zł), pole `once`
+- [ ] Średnie, podpowiedzi planu, anomalie, 🛟 poduszka, porównania w mailu – bez jednorazowych; suma miesiąca i plan – z nimi
+- [ ] „w tym 🔸 jednorazowe” w Budżecie, Analizie i mailu; 🔸 w Rejestrze
+- [ ] Migracja: oznaczenie wpisów z października 2026 (`onceMig`)
+- [ ] Pomoc, Co nowego, demo, testy, ARCHITEKTURA
+
+## 🔍 Raport miesięczny Claude (Mati 11.12)
+- [x] Automat: „🔍 Kopia na koniec miesiąca” 1. dnia tuż po północy, tylko do Matiego (`mailPlan.mbak`)
+- [x] Próbny raport za listopad 2026 – wysłany Matiemu 11.12
+- [ ] Po akceptacji Matiego: comiesięczne zadanie Claude 1. dnia o 6:00 (zapas 8:00 i 10:00), raport do obojga, ton bezpośredni; wpis w „Co nowego”
