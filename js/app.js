@@ -476,9 +476,11 @@ onAuthStateChanged(auth,u=>{unsub.forEach(f=>f());unsub=[];
     else if(!s.metadata.fromCache&&!seeding){seeding=true;S.cfg=seed();renderSoon();saveCfg()}
   },onErr));
   /* only the sync state changed (e.g. the server confirmed a write) – the label, not the whole list and screen again */
-  unsub.push(onSnapshot(MC(),{includeMetadataChanges:true},s=>{if(S.months&&s.docChanges&&!s.docChanges().length)return syncLabel(s.metadata);const all=[];S.months=new Set();
+  unsub.push(onSnapshot(MC(),{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache&&!S.txSrv){S.txSrv=true;setTimeout(onceMig,0)}
+    /* ↑ the server's answer often changes only the metadata (the cache was up to date) – 🔸 onceMig waits for it (fix 14.12) */
+    if(S.months&&s.docChanges&&!s.docChanges().length)return syncLabel(s.metadata);const all=[];S.months=new Set();
     s.docs.forEach(d=>{S.months.add(d.id);const m=d.data()?.tx||{};for(const[id,t]of Object.entries(m))all.push({id,...t})});
-    S.tx=all;S.txSrv=S.txSrv||!s.metadata.fromCache;onceMig();syncLabel(s.metadata);renderSoon()},onErr));
+    S.tx=all;onceMig();syncLabel(s.metadata);renderSoon()},onErr));
   unsub.push(onSnapshot(PLC(),{includeMetadataChanges:true},s=>{const p={};s.docs.forEach(d=>p[d.id]={...d.data()});S.plans=p;S.plansSrv=!s.metadata.fromCache;renderSoon()},onErr));
   unsub.push(onSnapshot(META(),s=>{S.backup=s.exists()?s.data():null;renderSoon()},onErr));
   unsub.push(onSnapshot(RMETA(),s=>{S.rcptMeta=s.exists()?s.data():null;if(S.tab=='set')renderSoon()},onErr));
