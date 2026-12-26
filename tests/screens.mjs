@@ -293,7 +293,7 @@ for(const [tag,user] of [['prawdziwa strona – logowanie',null],['prawdziwa str
     const ok=await p.evaluate(()=>{goTab('set');setPage('tel');const t=document.getElementById('app').innerText;window.setWho('Wercia');return S.whoLock&&S.who=='Mati'&&/Zalogowano jako/.test(t)});
     if(!ok)fail(`${tag}: przypisanie osoby do loginu nie działa`)
     /* 📲 the widget instructions (Automaty) and 💾 the phone's storage in Diagnostyka – only in the real app */
-    const ex=await p.evaluate(()=>{setPage('auto');const a=document.getElementById('app').innerText;window.widgetHelp();const d=document.getElementById('dlg').innerText;document.getElementById('dlg').hidden=true;setPage('bez');const b=document.getElementById('app').innerText;return{btn:/Przycisk na ekranie/.test(a),dlg:/Dodaj widżet/.test(d)&&/#go=add/.test(d),diag:/pamięć telefonu/.test(b)}});
+    const ex=await p.evaluate(()=>{setPage('auto');const a=document.getElementById('app').innerText;window.widgetHelp();const d=document.getElementById('dlg').innerText;window.payHelp();const ap=document.getElementById('dlg').innerText;document.getElementById('dlg').hidden=true;setPage('bez');const b=document.getElementById('app').innerText;return{btn:/Przycisk na ekranie/.test(a)&&/Apple Pay → wydatek/.test(a)&&/Transakcja/.test(ap)&&/#go=add&amount=/.test(ap),dlg:/Dodaj widżet/.test(d)&&/#go=add/.test(d),diag:/pamięć telefonu/.test(b)}});
     if(!ex.btn||!ex.dlg)fail(`${tag}: brak instrukcji przycisku „Dodaj wydatek” na ekranie`);if(!ex.diag)fail(`${tag}: Diagnostyka nie pokazuje pamięci telefonu`)}
   await p.screenshot({path:path.join(OUT,`${tag.replace(/\W+/g,'-')}.png`),fullPage:true});await ctx.close()}
 

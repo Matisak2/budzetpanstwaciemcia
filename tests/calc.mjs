@@ -5,7 +5,7 @@ import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue
 import {rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
 import {aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
-import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday} from '../js/util.js';
+import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
 import fs from 'node:fs';
 import {greeting} from '../js/guide.js';
 import {factOfDay,FACTS} from '../js/facts.js';
@@ -1067,5 +1067,10 @@ eq('Waluta innej linii notowań: IWDA, EIMI w USD, SWDA w GBP, VWCE w EUR',['IWD
   const r=findSumP(cfg,L,'2026-11-29');
   // wydane 100 + 50 − 20 + 30 = 160 zł; w 2026: 50 − 20 + 30 = 60; w listopadzie 30; wpłynęło 900; 5 wpisów od 1.06.2025, 1 w euro
   eq('Lupa – suma',[r.exp,r.y,r.m,r.inc,r.n,r.from,r.fx],[16000,6000,3000,90000,5,'2025-06-01',1])}
+/* ---------- 💳 kwota z linku (Siri, Apple Pay „Transakcja”) ---------- */
+eq('Apple Pay „47,30 zł”',payAmt('47,30 zł'),{cur:'PLN',amount:4730});eq('Apple Pay „1\u00a0234,56\u00a0zł”',payAmt('1\u00a0234,56\u00a0zł'),{cur:'PLN',amount:123456});
+eq('Apple Pay „€12,00”',payAmt('€12,00'),{cur:'EUR',amount:1200});eq('Apple Pay „12,00 CZK” i „250 Kč”',[payAmt('12,00 CZK'),payAmt('250 Kč')],[{cur:'CZK',amount:1200},{cur:'CZK',amount:25000}]);
+eq('Apple Pay „US$5.99”, „£3.50”, „PLN 20”',[payAmt('US$5.99'),payAmt('£3.50'),payAmt('PLN 20')],[{cur:'USD',amount:599},{cur:'GBP',amount:350},{cur:'PLN',amount:2000}]);
+eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay „8,50 SEK”',payAmt('8,50 SEK'),{cur:'SEK',amount:850});
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

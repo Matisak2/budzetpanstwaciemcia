@@ -4,7 +4,7 @@ import {scene} from './cats.js';
 import {kotki} from './guide.js';
 import {recurringP,automatStale,todayItems as todayItemsP,todayRank,typedToday} from './today.js';
 import {liveOf,seenBy,agg,planOf,avgActuals,yearSubs,fixedPlanGap} from './logic.js';
-import {$,esc,ls,pg,td,zl0,plu,daysIn,addDays} from './util.js';
+import {$,esc,ls,td,zl0,plu,daysIn,addDays,payAmt} from './util.js';
 import {DEMO,S,infoTog,toast,err,ask,H,PUSH,w,merge,liveById,guard} from './core.js';
 import {openTx} from './sheet.js';
 import {editFixed,umowaEnd,goFixed,exportJson,editInt,planToFixed,pbudOf,pbudBad,pbudHalf} from './actions.js';
@@ -74,7 +74,9 @@ export function planTodo(){const today=td(),ym=today.slice(0,7),tx=liveOf(S.tx),
 /* where a tap on an item (or on a notification) leads */
 /* ---------- 🔔 „Na dziś”: everything that needs attention, only inside the app (no calendar, no card) ---------- */
 export function runGo(g){if(!g||!S.cfg)return;closeToday();const a=g.a;
-  if(a=='today')return showToday();if(a=='add')return openTx(null,{type:['exp','inc','tr'].includes(g.type)?g.type:'exp',...(g.amount?{amount:pg(g.amount)}:{}),...(g.note?{note:g.note}:{})});
+  if(a=='today')return showToday();if(a=='add'){const p=g.amount?payAmt(g.amount):null,fx=p&&p.cur!='PLN'&&p.amount>0;
+    /* 🌍 Apple Pay abroad: the amount in the other currency goes to „Płatność w obcej walucie”, the złoty amount is typed from the bank */
+    return openTx(null,{type:['exp','inc','tr'].includes(g.type)?g.type:'exp',...(p&&!fx&&p.amount>0?{amount:p.amount}:{}),...(fx?{fx:p}:{}),...(g.note?{note:g.note}:{})})}
   if(a=='pit'){S.fixSub='pay';S.payView='y';S.ym=(g.y||String(+td().slice(0,4)-1))+'-12';return goTab('fix')}if(a=='fixed')return goFixed();if(a=='slip')return openSlip(g.id,g.ym);
   if(a=='pay'){S.fixSub='pay';return goTab('fix')}if(a=='year')return goYear();if(a=='rem'){S.fixSub='year';return goTab('fix')}
   if(a=='forret')return forRet(g.id);

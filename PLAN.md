@@ -320,6 +320,18 @@ Zrobione 13.12 w oknie przeglądu (Co nowego 82); polecenie `PROMPT-jednorazowe.
 - [x] 14. Etap Y2 🔸 Jednorazowe
 - [x] 16. Styczeń 2027 – zaplanowane zadanie Claude ok. 27.01 uzupełnia zasady (`RULES_OPEN`), gdy ZUS i MF ogłoszą liczby
 
+# Część 12 – pomysły z przeglądu 26.12.2026 (Mati: „zrób te wszystkie punkty”: 1, 4, 5, 6, 7, 8, 9, 10)
+Każdy punkt = osobny push. Kolejność: 1 → 7 → 5 → 4 → 6 → 10 → 9 → 8.
+- [x] 1. 💳 Apple Pay → gotowy wydatek: instrukcja automatyzacji „Transakcja” (`payHelp`), kwota z walutą (`payAmt`), obca waluta → „Płatność w obcej walucie”; Co nowego v83
+- [ ] 7. 📈 Podwyżki opłat stałych
+- [ ] 5. ⏳ Koniec darmowego okresu subskrypcji
+- [ ] 4. 🛍️ Do zwrotu w sklepie
+- [ ] 6. 🐾 Kotki: zdrowie i koszty
+- [ ] 10. 🗂️ Dokumenty przy opłatach i umowach
+- [ ] 9. ⚡ Liczniki mediów
+- [ ] 8. 📉 Prognoza kont na 12 miesięcy
+Z przeglądu 26.12 (do zrobienia przy okazji, bez osobnej zgody nie ruszane): blokada podwójnego „Zapisz”, odsetki „do końca roku” w grudniu, jedna karta „Na dziś” na wydatek roczny, napisy w Analizie, NEWS/HELP w `help.js` w opisach dla Claude, sprawdzić 🔸 październik (onceMig) i usunąć kod migracji.
+
 ## Otwarte sprawy (z audytu 2 i przeglądu 13.12)
 - **Decyzje Matiego:** transze przy pustym portfelu (W16); czy ktoś ma JDG / zlecenie / dzieło (jeśli nie – schować za „Inny rodzaj umowy”); kaskada nadwyżek tylko w zamknięciu miesiąca?; czy widżet „Dodaj wydatek” otwiera okienko na telefonie?
 - **Po „📊 Czego używamy” (zrzut w połowie grudnia):** schowanie części Doradcy (kryzysy, najem, „Czy stać”, piaskownica, termometr), Wrapped + Podsumowanie roku w jedno, „Czy starczy?” – pozycje pod „Szczegóły”, krótszy Budżet, kalkulator obligacji i porady zwinięte, pusty stan Projektów = sam przycisk

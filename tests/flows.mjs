@@ -222,6 +222,15 @@ await step('Koperty na koncie – przesuń, rozdziel, cofnij',async()=>{
   /* Cofnij ostatniego (rozdziel) → cel wraca do 100 zł */
   await undo();const e3=await env();return e3.goal===10000||'cofnij: cel '+e3.goal});
 
+/* 💳 Apple Pay / Siri link: złoty amount → Kwota; euro → „Płatność w obcej walucie”, Kwota pusta; the note is filled */
+await step('Link Apple Pay – kwota i waluta',async()=>{
+  const open=async h=>{await E(h=>{location.hash=h},h);await wait(400);return E(()=>{const $=id=>document.getElementById(id);const r={ma:$('ma').value,mn:$('mn').value,
+    fx:!$('fxCard').hidden,fxa:$('fxa').value,fxc:$('fxc').value,open:!$('sheet').hidden};$('sheet').hidden=true;return r})};
+  const a=await open('#go=add&amount=47%2C30%20z%C5%82&note=Biedronka');
+  if(!a.open||a.ma!=='47,30'||a.mn!=='Biedronka'||a.fx)return 'złote: '+JSON.stringify(a);
+  const b=await open('#go=add&amount=%E2%82%AC12%2C00&note=Caf%C3%A9%20Paris');
+  return b.open&&b.ma===''&&b.fx&&b.fxa==='12,00'&&b.fxc==='EUR'&&b.mn==='Café Paris'||'euro: '+JSON.stringify(b)});
+
 /* no JS errors on the way; the whole store is still valid for the real SDK (the demo stand-in throws like the SDK) */
 await ctx.close();await browser.close();srv.close();
 console.log(fails.length?`\n❌ Zapis wpisów: ${fails.length} problem(ów) w ${n} scenariuszach.`:`✅ Zapis i usuwanie wpisów działa (${n} scenariuszy).`);

@@ -29,6 +29,12 @@ export const pnum=(s,money)=>{s=String(s??'').replace(/\s/g,'').replace(/zł|pln
   if(!/^(\d+\.?\d*|\.\d+)$/.test(s))return 0; // only digits – no „1e3”, „Infinity”
   const v=parseFloat(s);return isNaN(v)?0:neg?-v:v};
 export const pg=s=>Math.round(pnum(s,true)*100);
+/* 📲 an amount from a link (Siri, Apple Pay „Transakcja” in Shortcuts: „47,30 zł”, „€12,00”, „12,00 CZK”) → {cur,amount in grosze};
+   no currency or zł/PLN = PLN */
+const PAYC=[[/€|EUR/,'EUR'],[/£|GBP/,'GBP'],[/CHF/,'CHF'],[/KČ|CZK/,'CZK'],[/\$|USD/,'USD']];
+export function payAmt(s){s=String(s??'');const u=s.toUpperCase();let cur='PLN';
+  if(!/ZŁ|PLN/.test(u)){const c=PAYC.find(([r])=>r.test(u));if(c)cur=c[1];else{const m=/(^|[^A-Z])([A-Z]{3})([^A-Z]|$)/.exec(u);if(m)cur=m[2]}}
+  return{cur,amount:pg(s.replace(/[^\d.,\s\-−]/g,''))}}
 export const fmtIn=n=>n?(n/100).toFixed(2).replace(/\.00$/,'').replace('.',','):'';
 export const f2=n=>(n/100).toFixed(2).replace('.',',');
 export const p2=n=>String(n).padStart(2,'0');
