@@ -89,6 +89,23 @@ export function automatStale(market,today){const d=market?.rates?.ok||market?.ra
 export function retP(tx,today,ign={}){const rf={};for(const t of tx)if(t.refundOf&&t.type=='inc'&&!t.deleted)rf[t.refundOf]=(rf[t.refundOf]||0)+t.amount;
   return tx.filter(t=>t.ret&&t.type=='exp'&&!t.deleted).map(t=>({key:'ret:'+t.id+':'+t.ret,t,d:dd(today,t.ret),left:t.amount-(rf[t.id]||0)}))
     .filter(r=>r.left>0&&r.d<=2&&r.d>=-3&&!ign[r.key]).sort((a,b)=>a.d-b.d)}
+/* 📟 meters (przegląd 26.12, punkt 9): hraw.meterM{id:{name,unit,price (grosze per unit, may be fractional),fee (grosze a month, fixed part),
+   adv (grosze a month, the advance in the bill),from / to (last / next settlement YYYY-MM-DD),day (reminder day 1–28, 0 = none),who,r{YYYY-MM-DD:value},o}}
+   meterStatP: reads sorted, last, avgM (units a month over the last year, needs 2 reads ≥ 20 days apart), costM; fc = the forecast at the next settlement:
+   the rate from the reading at (or right before / after) „from” to the last one, stretched to „to”; cost = use × price + fee × months; diff = cost − advances
+   (> 0 = dopłata, < 0 = zwrot). Without from / to / price – no forecast. */
+export function meterStatP(m,today){const R=Object.entries(m?.r||{}).filter(([d,v])=>/^\d{4}-\d\d-\d\d$/.test(d)&&isFinite(v)).map(([d,v])=>({d,v:+v}))
+    .sort((a,b)=>a.d.localeCompare(b.d)),last=R.at(-1)||null,out={reads:R,last,avgM:null,costM:null,fc:null},price=+m?.price||0,fee=+m?.fee||0;if(!last)return out;
+  const yr=R.filter(x=>x.d>=addDays(last.d,-370)),f0=yr[0],span=f0?dd(f0.d,last.d):0;
+  if(span>=20&&last.v>=f0.v){out.avgM=(last.v-f0.v)/span*30.44;if(price)out.costM=Math.round(out.avgM*price+fee)}
+  if(m.from&&m.to&&price&&m.to>m.from){const s=[...R].reverse().find(x=>x.d<=m.from)||R.find(x=>x.d>=m.from),dl=s?dd(s.d,last.d):0;
+    if(s&&dl>=20&&last.v>=s.v){const rate=(last.v-s.v)/dl,mon=Math.max(1,Math.round(dd(m.from,m.to)/30.44)),use=rate*dd(s.d,m.to);
+      const cost=Math.round(use*price+fee*mon),adv=Math.round((+m.adv||0)*mon);out.fc={use,cost,adv,diff:cost-adv,mon,to:m.to,left:dd(today,m.to)}}}
+  return out}
+/* 📟 a reading is due: from the reminder day of the month to its end, when nothing was read this month and „Nie teraz” was not pressed */
+export function meterDueP(meterM,today,ign={}){const ym=today.slice(0,7),day=+today.slice(8);
+  return Object.entries(meterM||{}).filter(([,m])=>m&&!m.deleted&&+m.day>0&&day>=Math.min(+m.day,28)).map(([id,m])=>({id,m,key:'meter:'+id+':'+ym,st:meterStatP(m,today)}))
+    .filter(x=>!ign[x.key]&&!(x.st.last&&x.st.last.d.startsWith(ym))).sort((a,b)=>(a.m.o??0)-(b.m.o??0))}
 /* ⏳ fixed payments whose free trial (f.trial) ends in 3 days or ended up to 7 days ago, not answered („Zostaje” = checkIgnore trial:id:date) → {key,f,d} */
 export function trialP(cfg,today,ign={}){return(cfg.fixed||[]).filter(f=>f.trial&&(f.kind||'exp')!='inc').map(f=>({key:'trial:'+f.id+':'+f.trial,f,d:dd(today,f.trial)}))
   .filter(r=>r.d<=3&&r.d>=-7&&!ign[r.key])}
@@ -357,6 +374,10 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
       out.push({key:r.key,icon:'🛍️',text:r.d<0?`„${nm}” (${money(r.left,cm[t.acc])}) – termin zwrotu minął ${dmy(t.ret)}. Oddaliście? Wpisz zwrot, gdy pieniądze wrócą.`:`„${nm}” (${money(r.left,cm[t.acc])}) – zwrot możliwy do ${dmy(t.ret)} (${when}). Zostaje czy oddajecie?`,
         go:{a:'ret',id:t.id},label:'Oddaję – zwrot',k:r.d<=0?'bad':'ret',quiet:r.d!=2&&r.d!=0,who:person(t.who)})}
     /* ⏳ a free trial ends: 2 days before (a notification then and on the day), until a week after – „Rezygnuję” / „Zostaje” */
+    /* 📟 time to read a meter – a notification on the reminder day, then quietly till the end of the month */
+    for(const x of meterDueP(hraw?.meterM,today,hraw?.checkIgnore)){const l=x.st.last,u=x.m.unit||'';
+      out.push({key:x.key,icon:'📟',text:`Czas na odczyt licznika: ${x.m.name}. Spisz stan i wpisz go tutaj${l?` (ostatnio ${String(l.v).replace('.',',')} ${u}, ${dmy(l.d)})`:''}.`,
+        go:{a:'meter',id:x.id},label:'Wpisz odczyt',k:'meter',quiet:+today.slice(8)!=Math.min(+x.m.day,28),who:person(x.m.who)})}
     for(const r of trialP(cfg,today,hraw?.checkIgnore)){const f=r.f,when=r.d>1?`za ${r.d} dni`:r.d==1?'jutro':r.d==0?'dziś':'się skończył';
       out.push({key:r.key,icon:'⏳',text:`„${f.name}” – darmowy okres ${r.d<0?'skończył się':'kończy się'} ${r.d<0?dmy(f.trial):when+' ('+dmy(f.trial)+')'}, potem ${money(+f.amount||0,cm[f.acc]||'PLN')} co miesiąc. Zostawiacie?`,
         go:{a:'trialEnd',id:f.id},label:'Rezygnuję',k:'trial',later:r.d>2,quiet:r.d!=2&&r.d!=0,who:person(fixedWho(cfg,f))})}

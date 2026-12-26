@@ -785,3 +785,5 @@ details.more[open]>summary::after{bottom:0} /* rozwinięte: pole stuknięcia nie
 .petk b{display:block;font-size:15px;overflow-wrap:anywhere}
 /* 📎 documents of a fixed payment / yearly expense (przegląd 26.12) – thumbnails = .phs of receipts, a little room for the × */
 .docs{padding-top:8px}
+/* 📟 meters – the settlement forecast: a surcharge in soft red, a refund in soft green (przegląd 26.12) */
+.mtrfc.up b{color:var(--exp)}.mtrfc.dn b{color:var(--inc)}

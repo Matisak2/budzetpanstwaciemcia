@@ -9,6 +9,7 @@ import {seasonal,aggTot,balance,balDrop,liveOf,carStats,yearDueNear,ownerOf,year
 import {$,MN,MNG,addDays,addMonths,clone,esc,f2,isDate,pnum,rid,td,zl,zl0,money,curSym,plu,dmy} from './util.js';
 import {infoH,S,toast,ask,CUR,isP,CUR_OPTS,accOpts,subOpts,H,HOLD,w,merge,strip,saveAcc,putTx,guard,negStop,posOf} from './core.js';
 import {openTx,docsOpen} from './sheet.js';
+import {metersH} from './meters.js';
 import {gr} from './salary.js';
 import {remsH,warrantiesH,rems,saveRem,projs} from './debts.js';
 import {accN,render} from './app.js';
@@ -221,8 +222,8 @@ export function yearH(){const ym=S.ym,st=yearState(ym),id=yearAccId();let h='';
   const sea=seasonal(S.cfg,liveOf(S.tx),td().slice(0,7)).filter(x=>!years().some(y=>y.sub==x.sub.id)).slice(0,3);
   const seaH=sea.map(x=>`<div class="note">💡 Zeszłego roku w miesiącu ${MN[x.month-1].toLowerCase()}: <b>${esc(x.sub.name)} ${zl0(x.v)}</b> – dużo więcej niż zwykle. <button class="btn sm primary" onclick="editYear(null,${esc(JSON.stringify({name:x.sub.name,amount:x.v,month:x.month,sub:x.sub.id}))})">Dodać do wydatków rocznych?</button></div>`).join('');
   h+=`<div class="r1" style="padding:0 4px"><span class="h2" style="margin:0">📅 Roczne i terminy</span><span class="btns" style="gap:6px"><button class="btn sm" onclick="petRems()">🐾 Weterynarz</button><button class="btn sm dark" onclick="addTerm()">+ Dodaj</button></span></div>`;
-  if(!years().length&&!rems().length)return h+seaH+catsEmpty('OC, ubezpieczenie mieszkania, przegląd, opony, szczepienie kotów, prezenty.<br>Z kwotą – policzę, ile odkładać co miesiąc na wspólne subkonto. Bez kwoty – tylko przypomnę.<br>Zawsze ok. 2 tygodnie przed terminem.',0,'envelope')+warrantiesH();
-  if(!years().length)return h+remsH()+seaH+warrantiesH();
+  if(!years().length&&!rems().length)return h+seaH+metersH()+catsEmpty('OC, ubezpieczenie mieszkania, przegląd, opony, szczepienie kotów, prezenty.<br>Z kwotą – policzę, ile odkładać co miesiąc na wspólne subkonto. Bez kwoty – tylko przypomnę.<br>Zawsze ok. 2 tygodnie przed terminem.',0,'envelope')+warrantiesH();
+  if(!years().length)return h+remsH()+metersH()+seaH+warrantiesH();
   h+=`<div class="h2" style="padding:0 4px">💰 Z odkładaniem</div><div class="worth wsp"><div class="l">Subkonto: ${id?esc(accN(id)):'—'} <button class="btn sm" style="padding:2px 8px" onclick="setYearAcc()">zmień</button></div><div class="v num">${zl(st?.now||0)}</div><div class="s">${st?`w tym miesiącu odłóż ${zl(st.need)}${st.dep?` · odłożono ${zl(st.dep)}`:''}`:''}</div>${st&&st.left?`<button class="btn sm primary" style="align-self:flex-start" onclick="openTx(null,{type:'tr',to:'${id}',amount:${st.left}})">🐷 Odłóż ${zl(st.left)}</button>`:''}</div>`;
   h+=`<div class="list">${(st?.list||[]).map(x=>{const it=x.it,pc=it.amount?x.fill/it.amount*100:0,dn=MN[+x.due.slice(5)-1].toLowerCase()+' '+x.due.slice(0,4);
     const dd=it.day?`${it.day} ${MNG[+x.due.slice(5)-1]} ${x.due.slice(0,4)}`:dn;
@@ -230,7 +231,7 @@ export function yearH(){const ym=S.ym,st=yearState(ym),id=yearAccId();let h='';
       <div class="mini">${x.months<=2&&x.fill<it.amount?'⏰ ':''}termin: ${dd}${+it.every!=12?` · co ${it.every} mies.`:''} · w kopercie ${zl(x.fill)}${x.need?` · odkładaj ok. ${zl(x.need)}/mies.`:' · ✓ uzbierane'}${it.who?` · 👤 ${esc(it.who)}`:''}</div>
       <div class="btns" style="gap:6px;margin-top:6px"><button class="chip" onclick="payYear('${it.id}')">✓ Zapłacone</button><button class="chip" onclick="editYear('${it.id}')">Edytuj</button>${it.docs?.length?`<button class="chip" onclick="docsOpen('year','${it.id}')">📎 ${it.docs.length}</button>`:''}</div></div></div>`}).join('')}</div>`;
   h+=`<div style="padding:0 4px">${infoH('years','Pieniądze na subkoncie wypełniają koperty od najbliższego terminu. Po zapłacie odliczanie rusza od nowa. Ok. 2 tygodnie przed terminem przypomnę o zapłacie.','ⓘ Jak działają koperty')}</div>`;
-  return h+remsH()+seaH+warrantiesH()}
+  return h+remsH()+metersH()+seaH+warrantiesH()}
 /* a new yearly expense from a date (the shared subaccount is made the first time); every 24 months is counted from that date */
 export function newYear(name,amount,date,every,sub,who=''){const ym=date.slice(0,7),body={id:'y'+rid(),name,amount,month:+date.slice(5,7),day:+date.slice(8),every,sub,who,...(12%every?{last:addMonths(ym,-every)}:{})};
   S.cfg.years=years();S.cfg.years.push(body);if(!yearAccId()){const a={id:'a'+rid(),name:'Subkonto – wydatki roczne',grp:'sub',owner:'Wspólne',open:0};S.cfg.accs.push(a);saveAcc(a);S.hraw={...S.hraw,yearAcc:a.id};merge(H,{yearAcc:a.id});toast('Założyłem wspólne subkonto na wydatki roczne')}

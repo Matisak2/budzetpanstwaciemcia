@@ -64,7 +64,11 @@
     [['y1','🛡️ OC i AC samochodu',145000,mOf(2),15,'Ubezpieczenie auta'],['y2','🏠 Ubezpieczenie mieszkania',42000,mOf(5),1,'Ubezpieczenie mieszkania'],['y3','🔧 Przegląd auta',25000,mOf(8),20,'Serwis auta'],['y4','🎁 Prezenty świąteczne',120000,ym0.slice(0,4)+'-12',10,'Święta i okazje']]
       .forEach(([id,name,amount,due,day,s],o)=>{YEAR[id]={name,amount,month:+due.slice(5),day,every:12,sub:sid[s],last:addMonths(due,-12),o}});
     [['r1','💉 Szczepienie kotów',`${mOf(3)}-12`,12],['r2','🛞 Wymiana opon',`${mOf(1)}-05`,6]].forEach(([id,name,next,every],o)=>{REM[id]={name,next,every,o}});
-    const st={'households/main':{v:2,accsM,catsM,fixedM,roundM:{},incM:INC,yearM:YEAR,yearAcc:'aY',projM:{},remM:REM,savTarget:150000,demo:true,birth:{Mati:'1994-05-12',Wercia:'1996-07-01'},
+    /* 📟 meters: electricity read on the 1st of the last 7 months (this month still to read → „Na dziś”), water every 2 months */
+    const mr=(n,step,v0,base,f)=>Object.fromEntries(Array.from({length:n},(_,k)=>[addMonths(ym0,-(n-k)*step+(step>1?step-1:0))+'-0'+f,Math.round((v0+base*k+(k%3)*base*.06)*10)/10]));
+    const METERS={m1:{name:'⚡ Prąd',unit:'kWh',price:110,fee:2500,adv:20000,from:addMonths(ym0,-7)+'-01',to:addMonths(ym0,5)+'-01',day:1,who:'',o:0,r:mr(7,1,24310,172,1)},
+      m2:{name:'💧 Woda',unit:'m³',price:1400,fee:0,adv:6000,from:addMonths(ym0,-6)+'-05',to:addMonths(ym0,6)+'-05',day:28,who:'',o:1,r:mr(4,2,412.3,8.6,5)}};
+    const st={'households/main':{v:2,accsM,catsM,fixedM,roundM:{},incM:INC,yearM:YEAR,yearAcc:'aY',projM:{},remM:REM,meterM:METERS,savTarget:150000,demo:true,birth:{Mati:'1994-05-12',Wercia:'1996-07-01'},
       assetM:{as1:{name:'Nasze mieszkanie',cls:'r_home',value:72000000,valAt:addMonths(ym0,-5)+'-10',owner:'Wspólne',mp:50,every:24,o:0,deleted:false,real:{use:'my',rent:0,debt:'',buy:52000000,buyY:2021,m2:54}},
         as2:{name:'Kawalerka na wynajem',cls:'r_rent',value:38500000,valAt:addMonths(ym0,-8)+'-01',owner:'Wspólne',mp:60,every:24,o:1,deleted:false,real:{use:'rent',rent:220000,debt:'',buy:0,buyY:0,m2:27}},
         as3:{name:'Kolekcja LEGO',cls:'x_coll',value:450000,valAt:addMonths(ym0,-26)+'-10',owner:'Mati',mp:50,every:12,o:2,deleted:false}},

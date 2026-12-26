@@ -2,7 +2,7 @@
    Uruchomienie: node tests/calc.mjs   (uruchamiany przez .github/workflows/test.yml). Kwoty w groszach. */
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
-import {retP,trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
+import {meterStatP,meterDueP,retP,trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
 import {petCostP,dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
@@ -1121,5 +1121,18 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   eq('Kotki – miesiąc, rok, średnia',[r.m,r.y,r.avg,r.n],[20000,70000,5833,12]);eq('Kotki – Bailey i Ivo z notatki',[r.b,r.i],[30000,10000]);
   eq('Kotki – pozycje roku',r.subs,[{id:'w',v:40000},{id:'k',v:30000}]);
   eq('Kotki – bez kategorii zwierząt',petCostP({...cfg,cats:[cfg.cats[1]]},tx,'2026-12'),null)}
+/* ---------- 📟 liczniki ---------- */
+{const m={name:'Prąd',unit:'kWh',price:110,fee:2500,adv:20000,from:'2026-01-01',to:'2027-01-01',day:1,r:{'2026-01-01':1000,'2026-04-11':1300,'2026-07-20':1600}};
+  const st=meterStatP(m,'2026-07-25');
+  // 600 kWh w 200 dni = 3 kWh dziennie → 91,32 kWh/mies.; koszt mies. 91,32 × 1,10 + 25 = 125,45 zł
+  // rok rozliczenia: 365 dni × 3 = 1095 kWh × 1,10 = 1204,50 zł + 12 × 25 = 300 → 1504,50 zł; zaliczki 12 × 200 = 2400 → zwrot 895,50 zł
+  eq('Licznik – średnio na miesiąc',[Math.round(st.avgM*100)/100,st.costM],[91.32,12545]);
+  eq('Licznik – prognoza rozliczenia',[Math.round(st.fc.use),st.fc.cost,st.fc.adv,st.fc.diff,st.fc.mon,st.fc.left],[1095,150450,240000,-89550,12,160]);
+  eq('Licznik – jeden odczyt: bez średniej i prognozy',(s=>[s.avgM,s.fc])(meterStatP({...m,r:{'2026-01-01':1000}},'2026-02-01')),[null,null]);
+  const M={a:m,b:{...m,day:20},c:{...m,day:0}};
+  // 3 sierpnia: a (1. dnia) czeka – w sierpniu brak odczytu; b dopiero od 20.; c bez przypomnienia
+  eq('Licznik – przypomnienie o odczycie',meterDueP(M,'2026-08-03').map(x=>x.id),['a']);
+  eq('Licznik – odczyt w tym miesiącu chowa',meterDueP({a:{...m,r:{...m.r,'2026-08-02':1640}}},'2026-08-03'),[]);
+  eq('Licznik – „Nie teraz” chowa do końca miesiąca',meterDueP(M,'2026-08-25',{'meter:a:2026-08':true}).map(x=>x.id),['b'])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);
