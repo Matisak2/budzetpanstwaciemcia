@@ -137,7 +137,7 @@ export function widgetHelp(){use('f:widget');ask({title:'📲 „Dodaj wydatek�
 /* 💳 Apple Pay → a ready expense: the Shortcuts automation „Transakcja” (iOS 17+) runs after every payment with a card from Wallet and opens
    #go=add&amount=…&note=… (amount as iPhone writes it, e.g. „47,30 zł” – payAmt in util.js; abroad „€12,00” → „Płatność w obcej walucie”) */
 export function payHelp(){use('f:applepay');ask({title:'💳 Apple Pay → gotowy wydatek',text:'Po każdej płatności telefonem albo zegarkiem otworzy się okienko wydatku z kwotą i nazwą sklepu – zostaje wybrać pozycję (często podpowiem ją sama) i Zapisz.\n\nNa każdym iPhonie (raz, ok. 3 minuty, iOS 17 lub nowszy):\n'+
-  '1. Otwórz aplikację Skróty → na dole „Automatyzacja” → „+” (nowa automatyzacja).\n2. Wybierz „Transakcja”. Zaznacz swoje karty z Portfela (Wallet), resztę zostaw „Dowolne”.\n'+
+  '1. Otwórz aplikację Skróty → na dole „Automatyzacja” → „+” (nowa automatyzacja).\n2. Wybierz „Portfel” („Gdy stukam w kartę w Portfelu”; w starszym iOS nazywa się to „Transakcja”). Zaznacz swoje karty, resztę zostaw jak jest.\n'+
   '3. Wybierz „Uruchom natychmiast” (bez pytania) → „Dalej” → „Nowa pusta automatyzacja”.\n4. Dodaj czynność „Tekst” i wstaw zmienną „Sprzedawca” (z „Wejście skrótu”). Pod nią dodaj czynność „Zakoduj URL”.\n'+
   '5. Dodaj drugą czynność „Tekst” ze zmienną „Kwota” i pod nią też „Zakoduj URL”.\n6. Dodaj czynność „Adres URL” i wpisz:\n'+location.origin+location.pathname+'#go=add&amount=  – wstaw tu „Zakodowany URL” z kroku 5, potem dopisz  &note=  i wstaw „Zakodowany URL” z kroku 4.\n'+
   '7. Dodaj czynność „Otwórz adresy URL” i stuknij „Gotowe”.\n\nWarto wiedzieć:\n• Działa tylko przy płaceniu telefonem lub zegarkiem (nie przy BLIK-u, przelewie i plastikowej karcie).\n'+
