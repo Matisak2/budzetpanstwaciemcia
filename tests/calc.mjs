@@ -2,7 +2,7 @@
    Uruchomienie: node tests/calc.mjs   (uruchamiany przez .github/workflows/test.yml). Kwoty w groszach. */
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
-import {rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
+import {priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
 import {aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
@@ -1072,5 +1072,24 @@ eq('Apple Pay „47,30 zł”',payAmt('47,30 zł'),{cur:'PLN',amount:4730});eq('
 eq('Apple Pay „€12,00”',payAmt('€12,00'),{cur:'EUR',amount:1200});eq('Apple Pay „12,00 CZK” i „250 Kč”',[payAmt('12,00 CZK'),payAmt('250 Kč')],[{cur:'CZK',amount:1200},{cur:'CZK',amount:25000}]);
 eq('Apple Pay „US$5.99”, „£3.50”, „PLN 20”',[payAmt('US$5.99'),payAmt('£3.50'),payAmt('PLN 20')],[{cur:'USD',amount:599},{cur:'GBP',amount:350},{cur:'PLN',amount:2000}]);
 eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay „8,50 SEK”',payAmt('8,50 SEK'),{cur:'SEK',amount:850});
+/* ---------- 📈 podwyżki opłat stałych i wydatków rocznych ---------- */
+{const cfg={accs:[{id:'a1'},{id:'e1',cur:'EUR'}],fixed:[{id:'nf',kind:'exp',name:'Netflix',amount:4300},{id:'pr',kind:'exp',name:'Prąd',amount:20000,vary:true},
+    {id:'tel',kind:'exp',name:'Telefon',amount:5000},{id:'old',kind:'exp',name:'Siłownia',amount:9900,until:'2026-10-31'}],years:[{id:'oc',name:'OC',amount:90000,every:12}]};
+  const T=(id,fixedId,date,amount,x={})=>({id,type:'exp',acc:'a1',fixedId,date,amount,...x});
+  const tx=[T('n1','nf','2025-12-05',4300),T('n2','nf','2026-06-05',4600),T('n3','nf','2026-12-05',4900),
+    T('p1','pr','2025-12-10',15000),T('p2','pr','2026-12-10',25000),
+    T('t1','tel','2025-12-08',5000),T('t2','tel','2026-12-08',5050),
+    T('s1','old','2025-10-01',9900),T('s2','old','2026-10-01',12900),
+    {id:'o1',type:'exp',acc:'a1',yearId:'oc',date:'2025-11-20',amount:90000},{id:'o2',type:'exp',acc:'a1',yearId:'oc',date:'2026-11-20',amount:104000}];
+  const r=priceUpP(cfg,tx,'2026-12-26');
+  // Netflix: 43 → 49 zł względem grudnia 2025 (+6 zł, +72 zł rocznie); prąd „zmienny” – pomijany; telefon +0,50 zł (1%) – za mało; siłownia – umowa skończona;
+  // OC: 900 → 1 040 zł (+140 zł raz w roku)
+  eq('Podwyżki – co znaleziono',r.map(x=>[x.key,x.diff,x.year]),[['up:nf:n3',600,7200],['up:oc:o2',14000,14000]]);
+  eq('Podwyżki – porównanie z rokiem temu',r[0].ref.id,'n1');
+  eq('Podwyżki – „Wiem” ukrywa',priceUpP(cfg,tx,'2026-12-26',{'up:nf:n3':true}).map(x=>x.key),['up:oc:o2']);
+  eq('Podwyżki – stara zapłata (> 62 dni) nie liczy się',priceUpP(cfg,tx,'2027-03-01').map(x=>x.key),['up:oc:o2']);
+  const half=priceUpP({...cfg,years:[]},[T('a','nf','2026-06-01',4000),T('b','nf','2026-12-01',4300)],'2026-12-10');
+  eq('Podwyżki – bez roku: pół roku temu (+3 zł = 7,5%)',half.map(x=>[x.diff,x.ref.id]),[[300,'a']]);
+  eq('Podwyżki – inna waluta nie porównywana',priceUpP({...cfg,years:[]},[T('a','nf','2025-12-01',4000,{acc:'e1'}),T('b','nf','2026-12-01',4900)],'2026-12-10'),[])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

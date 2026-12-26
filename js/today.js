@@ -84,6 +84,19 @@ export function limitPropP(market,hraw){const L=market?.limits;if(!L?.year||!L.i
    (rates.ok; it runs but every source fails = stopped too), older readings without ok – from their date */
 export function automatStale(market,today){const d=market?.rates?.ok||market?.rates?.date;if(!d)return 0;let n=0;for(let x=addDays(d,1);x<=today;x=addDays(x,1)){const w=new Date(x+'T12:00:00').getDay();if(w&&w<6)n++}return n>=3?dd(d,today):0}
 /* 🧹 tidiness guard: possible duplicates, entries without a position or account, negative current accounts, payslips that do not add up */
+/* 📈 a fixed payment (📌, not „zmienna”) or a yearly expense (📅) got more expensive (przegląd 26.12, punkt 7): its last payment (fixed – in the last
+   62 days, yearly – in the last 120) against one from about a year before (330+ days; otherwise the oldest from 150+ days before), same currency.
+   A rise of at least 5 zł, or 1 zł and 5% → {key 'up:'+id+':'+last payment id,f|it,last,ref,diff,year (≈ more a year),kind:'fix'|'year'} */
+export function priceUpP(cfg,tx,today,ign={}){const out=[],cm={};cfg.accs.forEach(a=>cm[a.id]=a.cur||'PLN');
+  const one=(L,within)=>{L=L.filter(t=>t.type=='exp'&&!t.deleted).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);const last=L[L.length-1];
+    if(!last||last.date>today||dd(last.date,today)>within)return null;const C=L.filter(t=>dd(t.date,last.date)>=150&&cm[t.acc]==cm[last.acc]);if(!C.length)return null;
+    const Y=C.filter(t=>dd(t.date,last.date)>=330),ref=Y.length?Y[Y.length-1]:C[0],diff=last.amount-ref.amount;
+    return diff>=500||(diff>=100&&diff>=ref.amount*.05)?{last,ref,diff}:null};
+  for(const f of cfg.fixed||[]){if((f.kind||'exp')!='exp'||f.vary||(f.until&&!f.renew&&f.until<today))continue;
+    const r=one(tx.filter(t=>t.fixedId===f.id),62);if(r&&!ign['up:'+f.id+':'+r.last.id])out.push({key:'up:'+f.id+':'+r.last.id,kind:'fix',f,...r,year:r.diff*12,cur:cm[r.last.acc]})}
+  for(const it of cfg.years||[]){const r=one(tx.filter(t=>t.yearId===it.id),120);const e=Math.max(1,+it.every||12);
+    if(r&&!ign['up:'+it.id+':'+r.last.id])out.push({key:'up:'+it.id+':'+r.last.id,kind:'year',f:it,...r,year:Math.round(r.diff*12/e),cur:cm[r.last.acc]})}
+  return out}
 export function checksP(D,today){const{cfg,tx,slips,hraw}=D,ign=hraw?.checkIgnore||{},sm=subsMap(cfg),acc=new Set(cfg.accs.map(a=>a.id)),cm={};cfg.accs.forEach(a=>cm[a.id]=a.cur||'PLN');const out=[];
   const add=(key,icon,text,go)=>{if(!ign[key])out.push({key,icon,text,go,k:'check',who:null,label:go.a=='tx'?'Zobacz':'Pokaż'})};
   const from=addDays(today,-62),groups={};
@@ -331,5 +344,9 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
   for(const w of ['Mati','Wercia']){const r=subsReviewP(cfg,hraw,w,today);if(r)out.push({key:r.key,icon:'📋',text:`${w}: przegląd subskrypcji raz w roku – ${r.list.length} ${plu(r.list.length,'subskrypcja','subskrypcje','subskrypcji')}, razem ok. ${zl(r.month*12)} rocznie. Czy wszystkich nadal używacie?`,go:{a:'subs'},label:'Przejrzyj',k:'subs',who:w,quiet:day!=1})}
   /* 💡 a repeating payment / transfer: only to the owner of the account it goes from (a shared account – both) */
   if(checks){for(const r of recurringP(cfg,tx,today,hraw?.checkIgnore))out.push({key:r.key,icon:r.kind=='tr'?'🔁':'📌',text:r.kind=='tr'?`Przelew ${r.name} – ${money(r.amount,cm[r.acc])} co miesiąc od 3 miesięcy. Dodać do stałych przelewów?`:`„${r.name}” – ${money(r.amount,cm[r.acc])} co miesiąc od 3 miesięcy. Dodać do opłat stałych?`,go:{a:'recFix',key:r.key},label:'Dodaj',k:'rec',who:person(ownerOf(accOf(r.acc)))});
+    /* 📈 a price rise – a quiet hint under „💡 Podpowiedzi” (k:'up') */
+    for(const r of priceUpP(cfg,tx,today,hraw?.checkIgnore)){const nm=r.f.name,when=MNG[+r.ref.date.slice(5,7)-1]+' '+r.ref.date.slice(0,4);
+      out.push({key:r.key,icon:'📈',text:`„${nm}” podrożało: ${money(r.ref.amount,r.cur)} → ${money(r.last.amount,r.cur)} (+${money(r.diff,r.cur)}, ok. +${money(r.year,r.cur)} rocznie) – w porównaniu z ${when}.${r.kind=='fix'&&(+r.f.amount||0)<r.last.amount?' W opłacie stałej jest jeszcze stara kwota.':''} Może da się taniej?`,
+        go:r.kind=='fix'?{a:'fixEdit',id:r.f.id}:{a:'year'},label:r.kind=='fix'&&(+r.f.amount||0)<r.last.amount?'Zmień kwotę':'Zobacz',k:'up',quiet:true,who:person(r.kind=='fix'?fixedWho(cfg,r.f):r.f.who)})}
     out.push(...checksP(D,today))}
   return out}

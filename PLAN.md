@@ -323,7 +323,7 @@ Zrobione 13.12 w oknie przeglądu (Co nowego 82); polecenie `PROMPT-jednorazowe.
 # Część 12 – pomysły z przeglądu 26.12.2026 (Mati: „zrób te wszystkie punkty”: 1, 4, 5, 6, 7, 8, 9, 10)
 Każdy punkt = osobny push. Kolejność: 1 → 7 → 5 → 4 → 6 → 10 → 9 → 8.
 - [x] 1. 💳 Apple Pay → gotowy wydatek: instrukcja automatyzacji „Transakcja” (`payHelp`), kwota z walutą (`payAmt`), obca waluta → „Płatność w obcej walucie”; Co nowego v83
-- [ ] 7. 📈 Podwyżki opłat stałych
+- [x] 7. 📈 Podwyżki opłat stałych i wydatków rocznych: `priceUpP` w `today.js` (ostatnia zapłata vs rok / pół roku temu, ≥ 5 zł albo ≥ 5% i 1 zł), 💡 Podpowiedzi `k:'up'`, „Zmień kwotę” / „Wiem”; Co nowego v84
 - [ ] 5. ⏳ Koniec darmowego okresu subskrypcji
 - [ ] 4. 🛍️ Do zwrotu w sklepie
 - [ ] 6. 🐾 Kotki: zdrowie i koszty
