@@ -2,7 +2,7 @@
    Uruchomienie: node tests/calc.mjs   (uruchamiany przez .github/workflows/test.yml). Kwoty w groszach. */
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
-import {meterStatP,meterDueP,retP,trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
+import {forecastP,meterStatP,meterDueP,retP,trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
 import {petCostP,dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
@@ -1134,5 +1134,20 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   eq('Licznik – przypomnienie o odczycie',meterDueP(M,'2026-08-03').map(x=>x.id),['a']);
   eq('Licznik – odczyt w tym miesiącu chowa',meterDueP({a:{...m,r:{...m.r,'2026-08-02':1640}}},'2026-08-03'),[]);
   eq('Licznik – „Nie teraz” chowa do końca miesiąca',meterDueP(M,'2026-08-25',{'meter:a:2026-08':true}).map(x=>x.id),['b'])}
+/* ---------- 🔮 prognoza kont na 12 miesięcy ---------- */
+{const cfg={accs:[{id:'a1',name:'Konto Mati',grp:'cur',owner:'Mati',open:100000},{id:'s1',name:'Oszczędności Mati',grp:'sav',owner:'Mati',open:0}],projs:[],
+    incs:[{id:'p1',name:'Szpital',who:'Mati',acc:'a1',day:10}],years:[{id:'y1',name:'OC',amount:120000,month:3,every:12}],
+    fixed:[{id:'f1',name:'Czynsz',amount:150000,day:5,acc:'a1',kind:'exp'},{id:'f2',name:'Na oszczędności',amount:50000,day:20,acc:'a1',to:'s1',kind:'tr',until:'2027-02-28'}]};
+  const X=(id,type,date,amount,x={})=>({id,type,date,amount,acc:'a1',...x});
+  const tx=[X('s9','inc','2026-09-10',500000,{slip:'p1'}),X('s10','inc','2026-10-10',520000,{slip:'p1'}),X('s11','inc','2026-11-10',540000,{slip:'p1'}),
+    X('c12','exp','2026-12-05',150000,{fixedId:'f1'}),X('v9','exp','2026-09-15',90000),X('v10','exp','2026-10-15',90000),X('v11','exp','2026-11-15',90000),
+    X('big','exp','2026-10-20',500000,{once:true}),X('del','exp','2026-11-20',777700,{deleted:true})];
+  const F=forecastP(cfg,tx,{yearAcc:'a1'},{},'2026-12-15'),M=F.own.Mati;
+  // start: 1000 + 15 600 pensje − 1500 czynsz − 2700 wydatki − 5000 (🔸) = 7400 zł; pensja 5200 (średnia 3), reszta −900/mies.
+  // grudzień: +5200 − 500 przelew − 900 × 16/31 (464,52) = 11 635,48; styczeń, luty: +5200 − 1500 − 500 − 900 = +2300
+  // marzec: przelew skończył się w lutym, OC −1200 → +1600; kwiecień: +2800
+  eq('Prognoza – start i średnie',[M.start,M.var,M.n],[740000,-90000,3]);
+  eq('Prognoza – koniec miesięcy',M.end.slice(0,5),[1163548,1393548,1623548,1783548,2063548]);
+  eq('Prognoza – najciaśniej',M.low,{i:0,v:1163548});eq('Prognoza – tylko osoby z kontami',Object.keys(F.own),['Mati'])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

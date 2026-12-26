@@ -16,6 +16,7 @@ import {inPool,restoreGoal,subTx,payChipH,setPay,pbudH,lockWho,askWhoLock,editIn
 import {segL,fixSegH,setFixSub,setFixWho,setPayView,payH,fixYearH,deletedH,restoreTx,changesH,siriHelp,widgetHelp,payHelp,ulgaInfo,editInc,openSlip,closeSlip,slipCalc,slipRow,slipCopy,slipSuggest,slipNetto,slipReal,slipH,saveSlip,delSlip,pensLinkH,linkInc,openSubs,subKeep,subEdit,subDrop} from './salary.js';
 import {intMini,intCardH,bookInt,addTerm,accById,instsOf,matH,openInst,closeInst,instPageH,editInst,addLot,setPrice,setUnits,bondRatesDlg,saveInstVal,openValues,valuesH,saveValues,autoValH,saveAutoVal,limitPropH,acceptLimits,limitsH,editLimits,setGain,gainH,fireH,odloz,yearH,setYearAcc,editYear,payYear} from './savings.js';
 import {editMeter,meterRead,meterHist} from './meters.js';
+import {forecastH} from './forecast.js';
 import {debtSum,setAccView,accSegH,debtsH,editDebt,forRet,forOff,accEnv,envMove,envFill,payoffDebt,setDebtLeft,lentBack,moveLent,toPlanH,fillAvg,projectsH,editProj,openProj,closeProj,projPageH,editRem,doneRem,petRems,cascadeH,setCascade} from './debts.js';
 import {anaFull,setAnaMode,exportCsv,wrapped,anaMonth,anaYear} from './analysis.js';
 import {checkPush,enablePush,disablePush,shareDemo,demoCardH,pushCardH,runGo,goFromHash,todayGo,ignoreCheck,showToday,updToday,wireToday} from './todayui.js';
@@ -283,6 +284,8 @@ export function render(){if(rq){cancelAnimationFrame(rq);rq=0}
       return`<div class="list"><div class="grp-h ${g=='sub'?'subk':g}"><span>${GH[g]}</span><span class="num">${zl(accs.filter(isP).reduce((x,a)=>x+bal(a),0))}${fxPlus(fxOf(accs,bal))}</span></div>${accs.map(a=>{const e=bal(a),s0=balance(S.cfg,tx,a.id,start),dlt=e-s0,M=v=>money(v,CUR(a));
         return`<div class="acc" role="button" style="cursor:pointer" onclick="accEnv('${a.id}')"><div><b>${esc(a.name)}</b>${o=='all'?otag(ownerOf(a)):''}<div class="mini">na początek: ${M(s0)}${isP(a)?'':` · <span class="curtag">${CUR(a)}</span>`}</div>${saveInH(a.id)}${intMini(a,tx)}</div><div class="r"><b class="num${e<0?' t-neg':''}">${M(e)}</b>${e<0?'<div class="mini t-neg">🔴 poniżej zera</div>':''}<div class="mini ${dlt>0?'t-inc':dlt<0?'t-exp':''}">${dlt>0?'+':''}${M(dlt)}</div></div></div>`}).join('')}</div>`}).join('');
     if(groups.length)h+=`<button class="btn" style="width:100%" onclick="openRecon()">⚖️ Wyrównaj wszystkie salda naraz</button>`;
+    /* 🔮 the 12-month forecast of current accounts and subaccounts – under the accounts (przegląd 26.12, punkt 8) */
+    if(groups.length)h+=forecastH(o);
     h+='</div>'}
 
   else if(S.help)h+=helpH();

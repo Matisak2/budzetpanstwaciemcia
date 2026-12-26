@@ -2,7 +2,7 @@
    D = {cfg, tx (live entries), slips, hold, debts, market, backup, hraw}; every item says whom it concerns (who: 'Mati'|'Wercia'|null = both)
    and where a tap leads (go: {a:'fixed'|'slip'|'pay'|'add'|'year'|'rem'|'lent'|'owe'|'rata'|'inst'|'tr'|'sav'|'limits'|'backup'|'automat'|'tx'|'acc', ...}). */
 import {MN,MNG,addDays,addMonths,daysIn,money,offDay,p2,zl,plu,dmy,plDay} from './util.js';
-import {NEG_GRPS,forOpenP,untilOf,balance,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,subsMap,ownerOf,yearDueIn,subsReviewP,isSal} from './logic.js';
+import {NEG_GRPS,forOpenP,untilOf,balance,offBud,outProj,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,subsMap,ownerOf,yearDueIn,subsReviewP,isSal} from './logic.js';
 import {BONDS,IICON,addM,limitOf,paidInYear,wrapOf,yearPlan,yearDue,LIMITS,intOf,intPeriod,intCalc,intTax,intRate} from './inv.js';
 import {calcNet,RULES_OPEN,RULES_YEAR,suggest,youngKind,youngUntil} from './pay.js';
 import {assetOldP} from './advisor.js';
@@ -89,6 +89,47 @@ export function automatStale(market,today){const d=market?.rates?.ok||market?.ra
 export function retP(tx,today,ign={}){const rf={};for(const t of tx)if(t.refundOf&&t.type=='inc'&&!t.deleted)rf[t.refundOf]=(rf[t.refundOf]||0)+t.amount;
   return tx.filter(t=>t.ret&&t.type=='exp'&&!t.deleted).map(t=>({key:'ret:'+t.id+':'+t.ret,t,d:dd(today,t.ret),left:t.amount-(rf[t.id]||0)}))
     .filter(r=>r.left>0&&r.d<=2&&r.d>=-3&&!ign[r.key]).sort((a,b)=>a.d-b.d)}
+/* 🔮 money at hand in 12 months (przegląd 26.12, punkt 8): current accounts and subaccounts in złoty (grp cur / sub, not archived), per owner.
+   Month by month from today's balance: 💼 salaries (the average of the last 3 of each source in 120 days, on its pay day, to the account of the last one),
+   📌 fixed incomes / payments / transfers (till the contract ends, after a free trial; vary = the average of the last 3), 🔻 loan instalments without
+   a fixed payment (rataP, from the account of the last payment, till the end), 📅 yearly expenses in their months from the yearly subaccount, and the
+   rest as the average of the last 3 full months: everything else in and out of these accounts without 🔸 one-off purchases, fixed / yearly / loan /
+   salary entries, other incomes (gifts, tax returns) and projects outside the budget. The current month counts only what is still to come
+   (variable spending by the days left). → null without accounts, else {months[12], own{Mati|Wercia|Wspólne:{start,end[12],low{i,v},var,n}}} */
+export function forecastP(cfg,tx,hraw,debts,today){const ym0=today.slice(0,7),day=+today.slice(8),live=tx.filter(t=>!t.deleted);
+  const A=new Map(cfg.accs.filter(a=>!a.archived&&(a.cur||'PLN')=='PLN'&&(a.grp=='cur'||a.grp=='sub'||!a.grp)).map(a=>[a.id,ownerOf(a)]));if(!A.size)return null;
+  const OW=['Mati','Wercia','Wspólne'],months=Array.from({length:12},(_,i)=>addMonths(ym0,i)),D=months.map(()=>({Mati:0,Wercia:0,Wspólne:0}));
+  const put=(i,acc,v)=>{const o=A.get(acc);if(o&&v)D[i][o]+=v};
+  const avg3=L=>{const x=L.slice(-3);return x.length?Math.round(x.reduce((a,t)=>a+(t.amount2??t.amount),0)/x.length):0};
+  const byDate=(a,b)=>a.date.localeCompare(b.date),thisM=t=>t.date.startsWith(ym0);
+  /* 💼 salaries */
+  const fixSal=new Set();for(const src of cfg.incs||[]){const L=live.filter(t=>isSal(src,t)&&t.date>=addDays(today,-120)&&t.date<=today).sort(byDate);if(!L.length)continue;
+    if(src.fixed)fixSal.add(src.fixed);const amt=avg3(L),acc=L.at(-1).acc,got=live.some(t=>isSal(src,t)&&thisM(t));
+    months.forEach((m,i)=>{if(i||!got)put(i,acc,amt)})}
+  /* 📌 fixed payments, incomes, transfers */
+  const fixDebt=new Set();for(const f of cfg.fixed||[]){if(fixSal.has(f.id))continue;if(f.debt)fixDebt.add(f.debt);
+    const L=live.filter(t=>t.fixedId===f.id).sort(byDate),amt=f.vary&&L.length?avg3(L):+f.amount||0,paid=L.some(thisM),k=f.kind||'exp',until=untilOf(f,today);
+    const rt=f.debt&&debts?.[f.debt]?rataP(debts[f.debt],live,today):null;
+    months.forEach((m,i)=>{if((!i&&paid)||(until&&until<m+'-01')||(f.trial&&f.trial>=fixedDate(f,m))||(rt?.end&&m>rt.end)||(f.debt&&debts?.[f.debt]&&!rt))return;
+      if(k=='inc')put(i,f.acc,amt);else if(k=='tr'){put(i,f.acc,-amt);put(i,f.to,f.amount2??amt)}else put(i,f.acc,-amt)})}
+  /* 🔻 loan instalments that are not a fixed payment */
+  for(const[id,d]of Object.entries(debts||{})){if(!d||d.deleted||d.dir!='owe'||fixDebt.has(id))continue;const r=rataP({...d,id},live,today);if(!r)continue;
+    const acc=debtStateP({...d,id},live,today).pays.filter(t=>!t.payoff).at(-1)?.acc;if(!acc)continue;
+    months.forEach((m,i)=>{if((!i&&r.paid)||(r.end&&m>r.end))return;put(i,acc,-r.amt)})}
+  /* 📅 yearly expenses – from the yearly subaccount */
+  for(const it of cfg.years||[]){const acc=A.has(hraw?.yearAcc)?hraw.yearAcc:live.filter(t=>t.yearId===it.id).sort(byDate).at(-1)?.acc;if(!acc)continue;
+    const paid=live.some(t=>t.yearId===it.id&&thisM(t));months.forEach((m,i)=>{if(yearDueIn(it,m)&&!(i==0&&paid))put(i,acc,-(+it.amount||0))})}
+  /* the rest: the average of the last 3 full months (only months with entries: a new app counts from its first month) */
+  const onceR=new Set(live.filter(t=>t.once).map(t=>t.id)),first=(live.map(t=>t.date).filter(Boolean).sort()[0]||'9999').slice(0,7),op=outProj(cfg);
+  const full=[1,2,3].map(k=>addMonths(ym0,-k)).filter(m=>m>=first),V={Mati:0,Wercia:0,Wspólne:0};
+  for(const t of live){if(!full.includes((t.date||'').slice(0,7))||t.fixedId||t.yearId||t.debt||t.debtIn||t.payoff||t.once||(t.refundOf&&onceR.has(t.refundOf))||t.slip||t.slipOf||t.ppk||t.ppkOf||offBud(t,op))continue;
+    if((cfg.incs||[]).some(src=>isSal(src,t)))continue;const add=(acc,v)=>{const o=A.get(acc);if(o)V[o]+=v};
+    if(t.type=='exp')add(t.acc,-t.amount);else if(t.type=='inc'&&t.refundOf)add(t.acc,t.amount);else if(t.type=='tr'){add(t.acc,-t.amount);add(t.to,t.amount2??t.amount)}}
+  const n=full.length,dim=daysIn(ym0),own={};
+  for(const o of OW){const v=n?Math.round(V[o]/n):0;let b=[...A].filter(([,w])=>w==o).reduce((x,[id])=>x+balance(cfg,live,id,addDays(today,1)),0);const start=b,end=[];
+    months.forEach((m,i)=>{b+=D[i][o]+(i?v:Math.round(v*(dim-day)/dim));end.push(b)});
+    if(![...A.values()].includes(o))continue;const li=end.indexOf(Math.min(...end));own[o]={start,end,low:{i:li,v:end[li]},var:v,n}}
+  return{months,own}}
 /* 📟 meters (przegląd 26.12, punkt 9): hraw.meterM{id:{name,unit,price (grosze per unit, may be fractional),fee (grosze a month, fixed part),
    adv (grosze a month, the advance in the bill),from / to (last / next settlement YYYY-MM-DD),day (reminder day 1–28, 0 = none),who,r{YYYY-MM-DD:value},o}}
    meterStatP: reads sorted, last, avgM (units a month over the last year, needs 2 reads ≥ 20 days apart), costM; fc = the forecast at the next settlement:

@@ -787,3 +787,7 @@ details.more[open]>summary::after{bottom:0} /* rozwinięte: pole stuknięcia nie
 .docs{padding-top:8px}
 /* 📟 meters – the settlement forecast: a surcharge in soft red, a refund in soft green (przegląd 26.12) */
 .mtrfc.up b{color:var(--exp)}.mtrfc.dn b{color:var(--inc)}
+/* 🔮 the 12-month forecast – the tightest month of each person (przegląd 26.12) */
+.fcls{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.fcl .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.fcw{color:#b45309}

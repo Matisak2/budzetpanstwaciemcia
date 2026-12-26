@@ -329,7 +329,7 @@ Każdy punkt = osobny push. Kolejność: 1 → 7 → 5 → 4 → 6 → 10 → 9 
 - [x] 6. 🐾 Kotki: zdrowie i koszty: „🐾 Weterynarz” w Roczne i terminy (`petRems` – szczepienie 12, odrobaczanie 3, kontrola 12 mies., jako przypomnienia `remM`), karta „🐾 Bailey i Ivo” w Analizie (`petCostP` – miesiąc, rok, średnia, osobno z notatki); Co nowego v87
 - [x] 10. 🗂️ Dokumenty przy opłatach i umowach – zrobione jako 📎: `docsOpen(kind,id)` w `sheet.js` (zdjęcia jak paragony w `receipts` z `doc:'fix:id'/'year:id'`, lista `docs[]` w opłacie / wydatku rocznym, do 6), przycisk „📎 Dokumenty” w edycji (`ask` z `link`), 📎 N na liście; Co nowego v88
 - [x] 9.. ⚡ Liczniki mediów – zrobione: `meterM` w households/main (+ BACKUP_KEYS), `meterStatP`/`meterDueP` w `today.js`, ekran `js/meters.js` (karta 📟 Liczniki w Roczne i terminy: odczyt, historia, prognoza dopłaty/zwrotu), 📟 w Na dziś; Co nowego v89
-- [ ] 8. 📉 Prognoza kont na 12 miesięcy
+- [x] 8.. 📉 Prognoza kont na 12 miesięcy – zrobione: `forecastP` w `today.js` (konta bieżące i subkonta PLN, per osoba, 12 końców miesięcy, najciaśniejszy), karta `forecastH` w nowym `js/forecast.js` na dole 👛 Konta; Co nowego v90
 Z przeglądu 26.12 (do zrobienia przy okazji, bez osobnej zgody nie ruszane): blokada podwójnego „Zapisz”, odsetki „do końca roku” w grudniu, jedna karta „Na dziś” na wydatek roczny, napisy w Analizie, NEWS/HELP w `help.js` w opisach dla Claude, sprawdzić 🔸 październik (onceMig) i usunąć kod migracji.
 
 ## Otwarte sprawy (z audytu 2 i przeglądu 13.12)
