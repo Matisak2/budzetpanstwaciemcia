@@ -3,7 +3,7 @@
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
 import {retP,trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
-import {dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
+import {petCostP,dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
 import fs from 'node:fs';
@@ -1110,5 +1110,16 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   eq('Do zwrotu – 3 dni przed: jeszcze nie',retP(tx,'2026-12-25'),[]);
   eq('Do zwrotu – 3 dni po: jest, 4 dni po: nie',[retP(tx,'2026-12-31').length,retP(tx,'2027-01-01').length],[2,0]);
   eq('Do zwrotu – „Zostaje” chowa',retP(tx,'2026-12-27',{'ret:b:2026-12-28':true}).map(r=>r.t.id),['s'])}
+/* ---------- 🐾 ile kosztują Bailey i Ivo ---------- */
+{const cfg={accs:[{id:'a'},{id:'e',cur:'EUR'}],projs:[],cats:[{id:'z',name:'9. ZWIERZAKI',type:'exp',subs:[{id:'k',name:'Karma'},{id:'w',name:'Weterynarz'}]},{id:'j',name:'Jedzenie',type:'exp',subs:[{id:'s',name:'Sklep'}]}]};
+  const X=(id,date,sub,amount,note='',x={})=>({id,type:'exp',acc:'a',date,sub,amount,note,...x});
+  const tx=[X('1','2026-01-10','k',20000),X('2','2026-06-05','w',30000,'Szczepienie – Bailey'),X('3','2026-12-03','w',15000,'Ivo kontrola'),X('4','2026-12-04','k',10000),
+    X('5','2026-12-05','s',99999),X('6','2026-12-06','k',5000,'',{acc:'e'}),{id:'7',type:'inc',acc:'a',date:'2026-12-08',sub:'w',amount:5000,refundOf:'3'},X('8','2025-12-10','k',12000)];
+  const r=petCostP(cfg,tx,'2026-12');
+  // grudzień: 150 + 100 − 50 (zwrot) = 200 zł (euro i jedzenie poza); rok 2026: 200 + 300 + 200 = 700 zł; średnio 12 mies. (I–XII 2026, grudzień 2025 poza oknem): 700/12 = 58,33 zł
+  // Bailey 300 zł, Ivo 150 − 50 = 100 zł; pozycje: weterynarz 400, karma 300
+  eq('Kotki – miesiąc, rok, średnia',[r.m,r.y,r.avg,r.n],[20000,70000,5833,12]);eq('Kotki – Bailey i Ivo z notatki',[r.b,r.i],[30000,10000]);
+  eq('Kotki – pozycje roku',r.subs,[{id:'w',v:40000},{id:'k',v:30000}]);
+  eq('Kotki – bez kategorii zwierząt',petCostP({...cfg,cats:[cfg.cats[1]]},tx,'2026-12'),null)}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

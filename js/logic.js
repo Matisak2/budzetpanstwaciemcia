@@ -218,6 +218,21 @@ export function cushionP(cfg,tx,goals,{ym,at,owner}={}){const live=liveOf(tx),ac
   return{accs,pool,inGoals,goalsAll,onInv,free,avgE,n:past.length,months:avgE>0?free/avgE:null,pod:accs.find(a=>!a.archived&&isPodName(a.name))||null}}
 /* average of each position over the previous n months that have any data (plan hint, "Wypełnij średnimi", anomalies) */
 /* the first month with any entry (remembered per list; sorting all dates every time was slow) */
+/* 🐾 Bailey i Ivo (przegląd 26.12, punkt 6): what the cats cost – positions of expense categories named like pets („Zwierzaki”, „Koty”…), budget rules
+   as in actuals (złoty, refunds subtracted, projects outside the budget and 🤝 out); per cat – entries whose note names Bailey / Ivo.
+   → null without such a category, else {m (month ym), y (its year up to ym), avg (a month over the last 12 with entries), n (months in avg), b, i (the year, by note),
+   subs [{id,v}] of the year} */
+export const PET_RE=/zwierz|kot|pupil/i;
+export function petCostP(cfg,tx,ym){const cats=cfg.cats.filter(c=>c.type=='exp'&&PET_RE.test(cleanCat(c.name)));if(!cats.length)return null;
+  const ids=new Set(cats.flatMap(c=>c.subs.map(s=>s.id))),sum=m=>Object.entries(actuals(cfg,tx,m)).reduce((a,[k,v])=>a+(ids.has(k)?v:0),0);
+  const y=ym.slice(0,4),first=firstYm(tx),r={m:sum(ym),y:0,avg:0,n:0,b:0,i:0,subs:[]};
+  for(let k=1;k<=+ym.slice(5);k++){const m=y+'-'+p2(k);if(m>=first)r.y+=sum(m)}
+  let tot=0;for(let k=0;k<12;k++){const m=addMonths(ym,-k);if(m<first)break;tot+=sum(m);r.n++}r.avg=r.n?Math.round(tot/r.n):0;
+  const sv={},cm={},op=outProj(cfg);cfg.accs.forEach(a=>cm[a.id]=a.cur||'PLN');const byId={};for(const t of inPeriod(tx,y))byId[t.id]=t;
+  for(const t of inPeriod(tx,y)){if(t.deleted||t.date>ym+'-31'||(cm[t.acc]||'PLN')!='PLN'||offBud(t,op)||!ids.has(t.sub))continue;
+    const v=t.type=='exp'?t.amount:t.type=='inc'?-t.amount:0;if(!v)continue;sv[t.sub]=(sv[t.sub]||0)+v;
+    const n=String(t.note||'')+' '+String((t.refundOf&&byId[t.refundOf]?.note)||'');if(/bailey/i.test(n))r.b+=v;if(/\bivo\b/i.test(n))r.i+=v}
+  r.subs=Object.entries(sv).filter(([,v])=>v>0).map(([id,v])=>({id,v})).sort((a,b)=>b.v-a.v);return r}
 const FIRST=new WeakMap();export const firstYm=tx=>{let f=FIRST.get(tx);if(f==null){let m='9999';for(const t of tx)if(t.date&&t.date<m)m=t.date;f=m.slice(0,7);FIRST.set(tx,f)}return f};
 export function avgActuals(cfg,tx,ym,n=3){const first=firstYm(tx),sums={};let k=0;
   for(let i=1;i<=n;i++){const[y,m]=ym.split('-').map(Number),d=new Date(Date.UTC(y,m-1-i,1)).toISOString().slice(0,7);if(d<first)break;k++;

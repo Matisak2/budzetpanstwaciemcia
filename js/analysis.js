@@ -3,7 +3,7 @@ import {catsEmpty,catSlot} from './art.js';
 import {isTreat,kotki} from './guide.js';
 import {P_OTHER,C_INC,C_EXP,barsSvg,sankeySvg,chartBox,deltaH,donutSvg,gainSvg,hbarsH,legendH,lineSvg,pctS} from './charts.js';
 import {OWN,OWN_COL,catHue,catMark} from './data.js';
-import {offBud,outProj,shopsP,anomalies,actuals,agg,balance,cleanCat,upToDay,liveOf,subsMap,savFlow,savIds,planOf,yearSubs,yearAgoP,ownerOf,ytdSpanP} from './logic.js';
+import {petCostP,offBud,outProj,shopsP,anomalies,actuals,agg,balance,cleanCat,upToDay,liveOf,subsMap,savFlow,savIds,planOf,yearSubs,yearAgoP,ownerOf,ytdSpanP} from './logic.js';
 import {MN,MNG,addDays,addMonths,daysIn,esc,ls,p2,td,zl,zl0,fxTxt,plu} from './util.js';
 import {S,catSlides,toast,accCur,isP} from './core.js';
 import {downloadBlob,txRowH} from './actions.js';
@@ -141,12 +141,25 @@ export function anaMonth(ctx){const{cfg,tx,ym}=ctx,sm=subsMap(cfg),cats=Object.f
   // fixed vs variable
   if(A.fixed)h+=`<section class="chart"><div class="ct"><b>Opłaty stałe a reszta</b></div><div class="stack"><i style="width:${(A.fixed/wsum*100).toFixed(1)}%;background:#b4a8f0" data-tip="Opłaty stałe: ${zl(A.fixed)}"></i><i style="width:${((wsum-A.fixed)/wsum*100).toFixed(1)}%;background:${P_OTHER}" data-tip="Pozostałe wydatki: ${zl(wsum-A.fixed)}"></i></div>
     <div class="lg" style="margin-top:8px"><span><i style="background:#b4a8f0"></i>📌 Opłaty stałe: <b class="num">${zl(A.fixed)}</b> (${pctS(A.fixed,wsum)})</span><span><i style="background:${P_OTHER}"></i>Pozostałe: <b class="num">${zl(wsum-A.fixed)}</b> (${pctS(wsum-A.fixed,wsum)})</span></div></section>`;
+  h+=petH(cfg,tx,ym);
   // biggest
   h+=shopsH(cfg,tx,ym,'w tym miesiącu');
   if(A.big.length)h+=`<section class="chart"><div class="ct"><b>Największe pojedyncze wydatki</b></div><div class="list" style="border:0">${A.big.map(t=>txRowH(t,sm)).join('')}</div></section>`;
   return h}
 
 /* 📅 the same month a year ago (both Podstawowa and Pełna) – only when there are entries from then */
+/* 🐾 Bailey i Ivo – what the cats cost (petCostP in logic.js): this month, this year, a month on average; positions of the year; per cat by the note */
+const PETS=[['Bailey','2025-10-13'],['Ivo','2026-03-16']];
+const ageTxt=(b,ym)=>{const m=(+ym.slice(0,4)-+b.slice(0,4))*12+(+ym.slice(5,7)-+b.slice(5,7));if(m<1)return'';const y=Math.floor(m/12),r=m%12;
+  return(y?y+' '+plu(y,'rok','lata','lat'):'')+(y&&r?' i ':'')+(r?r+' mies.':'')};
+function petH(cfg,tx,ym){const P=petCostP(cfg,tx,ym);if(!P||!P.y)return'';const sm=subsMap(cfg),y=ym.slice(0,4);
+  const ages=PETS.map(([n,b])=>{const a=ageTxt(b,ym);return a?`${n} – ${a}`:''}).filter(Boolean).join(' · ');
+  const rows=P.subs.map(x=>({l:sm[x.id]?.name||'?',v:x.v,c:'#f9a8d4'}));
+  const per=P.b||P.i?`<div class="mini" style="margin-top:6px">Z notatką: Bailey <b class="num">${zl0(P.b)}</b> · Ivo <b class="num">${zl0(P.i)}</b> · reszta wspólna <b class="num">${zl0(P.y-P.b-P.i)}</b></div>`
+    :'<div class="mini" style="margin-top:6px">💡 Dopisz w notatce „Bailey” albo „Ivo” (np. „Weterynarz – Ivo”), a policzę też każdego kota osobno.</div>';
+  return chartBox('🐾 Bailey i Ivo',`ile kosztują kotki${ages?' · '+ages:''}`,`<div class="petk">
+    <div><span class="mini">ten miesiąc</span><b class="num">${zl0(P.m)}</b></div><div><span class="mini">rok ${y}</span><b class="num">${zl0(P.y)}</b></div>
+    <div><span class="mini">średnio / mies.</span><b class="num">${zl0(P.avg)}</b></div></div>${rows.length?hbarsH(rows,P.y):''}${per}`)}
 function yearAgoH(cfg,tx,ym){const Y=yearAgoP(cfg,tx,ym,td());if(!Y)return'';const yn=MN[+Y.ym.slice(5)-1].toLowerCase()+' '+Y.ym.slice(0,4);
   const row=(l,a,b,up)=>`<div class="r1"><span>${l}</span><span style="text-align:right"><b class="num">${zl0(a)}</b> ${deltaH(a,b,up)}<span class="mini" style="display:block">rok temu ${zl0(b)}</span></span></div>`;
   return`<section class="chart yago"><div class="ct"><b>📅 Rok temu: ${yn}</b><span class="mini">ten sam miesiąc rok wcześniej${Y.day?` – do ${Y.day}. dnia, bo ten miesiąc jeszcze trwa`:''}</span></div>

@@ -262,6 +262,17 @@ export async function editRem(id){if(guard())return;const r0=id?rems().find(x=>x
   if(!name)return toast('Podaj nazwę','bad');const km=Math.round(pnum(r.k||''))||0;if(!isDate(r.d)&&!km)return toast('Podaj termin albo liczbę km','bad');
   const car=r.c?projById(r.c):null,body={id:r0?.id||'r'+rid(),name,next:isDate(r.d)?r.d:'',every,proj:r.c||'',km,note:r.t.trim(),who:r.wh||'',lastOdo:r0?.km&&(r0.proj||'')==(r.c||'')?r0.lastOdo:(car&&km?carStats(S.cfg,liveOf(S.tx),car.id,car.odo0).odo:0)}; // km just added / other car → count from today's odometer
   S.cfg.rems=rems();let x=r0;if(x)Object.assign(x,body);else{x=body;S.cfg.rems.push(x)}render();saveRem(x);toast(r0?'Zapisano':'Dodano przypomnienie 🔔')}
+/* 🐾 ready vet reminders for Bailey and Ivo (przegląd 26.12, punkt 6): one dialog, a date per cat and visit; typical intervals (to be set with the vet –
+   Edytuj → Powtarzaj); an empty date = not added; a reminder with the same name already there is skipped */
+const PET_REM=[['szcz','💉 Szczepienie',12],['odr','🪱 Odrobaczanie',3],['kon','🩺 Wizyta kontrolna',12]];
+export async function petRems(){if(guard())return;use('f:petrem');const cats=['Bailey','Ivo'],have=new Set(rems().map(r=>r.name));
+  const fields=cats.flatMap(c=>PET_REM.map(([k,n,e])=>({id:c+k,label:`${c} – ${n.slice(n.indexOf(' ')+1).toLowerCase()} (co ${e} mies.) – najbliższy termin`,type:'date',value:''})));
+  const r=await ask({title:'🐾 Weterynarz – Bailey i Ivo',text:'Wpisz najbliższe terminy (puste pole = nie dodaję). Przypomnę ok. 2 tygodnie wcześniej w 🔔 Na dziś, a po „✓ Zrobione” przesunę termin sam.\n\nOdstępy to typowe wartości – ustalcie je z weterynarzem i w razie potrzeby zmieńcie w przypomnieniu (Edytuj → Powtarzaj).',
+    fields:[...fields,{id:'wh',label:'👥 Komu przypominać',type:'select',value:'',options:[['','Wspólne – oboje'],['Mati','Mati'],['Wercia','Wercia']]}],ok:'Dodaj'});if(!r)return;
+  S.cfg.rems=rems();let n=0;
+  for(const c of cats)for(const[k,nm,e]of PET_REM){const d=r[c+k],name=`${nm} – ${c}`;if(!isDate(d)||have.has(name))continue;
+    const body={id:'r'+rid(),name,next:d,every:e,proj:'',km:0,note:'',who:r.wh||'',lastOdo:0};S.cfg.rems.push(body);saveRem(body);n++}
+  render();toast(n?`Dodano ${n} ${plu(n,'przypomnienie','przypomnienia','przypomnień')} 🐾`:'Nic nie dodano – wpisz przynajmniej jeden termin')}
 export async function doneRem(id){const r=rems().find(x=>x.id==id);if(!r)return;const st=remState(r);
   if(!+r.every&&!r.km){if(!await ask({title:'Zrobione: '+r.name,text:'To przypomnienie było jednorazowe – usunąć je?',ok:'Usuń'}))return;S.cfg.rems=rems().filter(x=>x!==r);render();delRemDb(r.id);return toast('Gotowe ✓')}
   if(r.next&&+r.every)r.next=addM(r.next<td()?td():r.next,+r.every);if(r.km)r.lastOdo=st.odo;render();saveRem(r);toast('Gotowe ✓'+(r.next?' – następny termin '+r.next.split('-').reverse().join('.'):''))}
