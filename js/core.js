@@ -110,10 +110,12 @@ export function err(e){S.last=new Date().toLocaleTimeString('pl-PL')+' · '+(e&&
 /* ⓘ a long explanation folded under a small link – open once, it stays open on this screen until closed (S.infoOpen survives re-renders) */
 export const infoH=(k,html,label='ⓘ Jak to liczę')=>`<details class="info"${S.infoOpen?.[k]?' open':''} ontoggle="infoTog('${k}',this.open)"><summary>${label}</summary><div class="mini">${html}</div></details>`;
 export function infoTog(k,o){S.infoOpen={...(S.infoOpen||{}),[k]:o}}
-export function ask({title,text='',fields=[],ok='Zapisz',cancel='Anuluj',danger=false,alt=null}){
+/* link: an extra small button under the text (e.g. „📎 Dokumenty”) – answers 'link' */
+export function ask({title,text='',fields=[],ok='Zapisz',cancel='Anuluj',danger=false,alt=null,link=null}){
   return new Promise(res=>{const d=$('dlg');
     const opt=o=>o.group?`<optgroup label="${esc(o.group)}">${o.items.map(opt).join('')}</optgroup>`:`<option value="${esc(o[0])}">${esc(o[1])}</option>`;
     $('dlgBody').innerHTML=`<h2>${esc(title)}</h2>${text?`<p class="dtext">${esc(text)}</p>`:''}`+
+      (link?`<button type="button" class="btn sm" id="dlgLink" style="align-self:flex-start">${esc(link)}</button>`:'')+
       fields.map(f=>`<label class="fld"><span>${esc(f.label)}</span>${f.type=='select'
         ?`<select id="f_${f.id}">${f.options.map(opt).join('')}</select>`
         :`<input id="f_${f.id}" value="${esc(f.value??'')}"${f.type=='decimal'?' inputmode="decimal"':''}${f.type=='date'?' type="date"':''}${f.type=='month'?' type="month"':''}${f.type=='int'?' inputmode="numeric"':''}${f.ph?` placeholder="${esc(f.ph)}"`:''} autocomplete="off">`}</label>`).join('')+
@@ -124,6 +126,7 @@ export function ask({title,text='',fields=[],ok='Zapisz',cancel='Anuluj',danger=
     const done=v=>{d.hidden=true;d.onkeydown=null;res(v)};
     if($('dlgNo'))$('dlgNo').onclick=()=>done(null);
     if(alt)$('dlgAlt').onclick=()=>done('alt');
+    if(link)$('dlgLink').onclick=()=>done('link');
     $('dlgOk').onclick=()=>{const o={};fields.forEach(f=>o[f.id]=$('f_'+f.id).value);done(fields.length?o:true)};
     d.onclick=e=>{if(e.target===d)done(null)};
     d.onkeydown=e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();$('dlgOk').click()}if(e.key=='Escape')done(null)};

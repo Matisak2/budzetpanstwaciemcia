@@ -7,10 +7,10 @@ import {addM} from './inv.js';
 import {ULGI,savedP,saveSplitP} from './today.js';
 import {cleanCat,liveOf,roundUp,subsMap,fixedMatch,yearMatch,ownerOf,balDrop,ONCE_MIN} from './logic.js';
 import {$,esc,f2,isDate,ls,pg,pnum,rid,td,zl,money,curSym,addDays,plu,dmy} from './util.js';
-import {S,accWho,toast,ask,accCur,am,fxRate,stripFx,accOpts,H,DEBTS,w,merge,putTx,putTxs,liveById,guard,negStop,txOk} from './core.js';
+import {S,saveFixed,accWho,toast,ask,accCur,am,fxRate,stripFx,accOpts,H,DEBTS,w,merge,putTx,putTxs,liveById,guard,negStop,txOk} from './core.js';
 import {downloadBlob,fixedDupStop} from './actions.js';
 import {incById,openSlip,slipOfTx,slipDrop,slipBack,slipTaken} from './salary.js';
-import {markYearPaid,yearUndo} from './savings.js';
+import {markYearPaid,yearUndo,saveYear} from './savings.js';
 import {dIcon,debtList,debtState,setDebtLeft,fillDebt,updDebtHint,updDebt,fillProj,updProj} from './debts.js';
 import {accN,render} from './app.js';
 import {use,useTx} from './usage.js';
@@ -151,6 +151,30 @@ export const phMeterH=()=>{const n=Math.max(0,S.rcptMeta?.n||0),b=Math.max(0,S.r
 function openPhoto(data){$('phvImg').src=data;$('phv').hidden=false}
 async function savePhoto(){const src=$('phvImg').src;if(!src)return;const blob=await (await fetch(src)).blob(),name='paragon-'+td()+'.jpg',file=typeof File=='function'?new File([blob],name,{type:'image/jpeg'}):null;
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]})}catch(e){}}else downloadBlob(blob,name)}
+/* 📎 documents of a fixed payment / contract or a yearly expense (przegląd 26.12, punkt 10): photos of the contract, policy, annex – shrunk like receipts,
+   one document each in households/main/receipts ({doc:'fix:id' / 'year:id', data, size…}); the item keeps the ids in docs[] (a new list each time).
+   Saved at once (no „Zapisz”), removal after a question. Not in the monthly mail backup (like receipts) – in „📷 Pobierz kopię ze zdjęciami”. */
+const DOC_MAX=6;
+const docItem=(kind,id)=>(kind=='year'?S.cfg.years||[]:S.cfg.fixed||[]).find(x=>x.id==id);
+const docSave=(kind,it)=>kind=='year'?saveYear(it):saveFixed(it);
+export async function docsOpen(kind,id,back){const it=docItem(kind,id);if(!it||guard())return;use('f:docs');const d=$('dlg'),ids=it.docs||[];
+  const L=await Promise.all(ids.map(async x=>({id:x,d:await phLoad(x)})));if(docItem(kind,id)!==it)return;
+  $('dlgBody').innerHTML=`<h2>📎 Dokumenty – ${esc(it.name)}</h2><p class="dtext">Zdjęcie umowy, polisy albo aneksu – zawsze pod ręką, także u drugiej osoby. Do ${DOC_MAX} zdjęć.</p>
+    <div class="docs phs">${L.map(x=>`<span class="ph"><button type="button" class="phi" data-dv="${x.id}" aria-label="Pokaż dokument">${x.d?.data?`<img src="${x.d.data}" alt="">`:'<span class="mini">brak</span>'}</button>
+      <button type="button" class="x" data-dx="${x.id}" aria-label="Usuń dokument">×</button></span>`).join('')||'<div class="mini">Jeszcze nie ma dokumentów.</div>'}</div>
+    <input type="file" id="docFile" accept="image/*" hidden>${ids.length<DOC_MAX?'<button type="button" class="btn" id="docAdd">📷 Dodaj zdjęcie dokumentu</button>':''}
+    <div class="btns"><button class="btn primary" id="docOk" style="flex:1">${back?'← Wróć':'Gotowe'}</button></div>`;
+  d.hidden=false;const close=()=>{d.hidden=true;d.onclick=null;if(back)back()};$('docOk').onclick=close;d.onclick=e=>{if(e.target===d)close()};
+  if($('docAdd'))$('docAdd').onclick=()=>$('docFile').click();
+  $('docFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;let p;try{p=await shrinkPhoto(f)}catch(er){return toast('Nie udało się wczytać zdjęcia','bad')}
+    const cur=docItem(kind,id);if(!cur)return;const nid='r'+rid();phCache.set(nid,{data:p.data,size:p.size});
+    w(setDoc(doc(RCPT(),nid),{doc:kind+':'+id,data:p.data,size:p.size,w:p.w,h:p.h,at:Date.now(),by:S.who}));merge(RMETA(),{bytes:increment(p.size),n:increment(1)});
+    cur.docs=[...(cur.docs||[]),nid];docSave(kind,cur);render();toast('Dodano dokument 📎');docsOpen(kind,id,back)};
+  $('dlgBody').querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{const x=L.find(y=>y.id==b.dataset.dv);if(x?.d?.data)openPhoto(x.d.data)});
+  $('dlgBody').querySelectorAll('[data-dx]').forEach(b=>b.onclick=async()=>{const x=L.find(y=>y.id==b.dataset.dx);
+    if(!await ask({title:'Usunąć ten dokument?',text:'Zdjęcie zniknie z obu telefonów.',ok:'Usuń',danger:true}))return docsOpen(kind,id,back);
+    const cur=docItem(kind,id);if(cur){cur.docs=(cur.docs||[]).filter(y=>y!=x.id);docSave(kind,cur);render()}
+    phCache.delete(x.id);w(deleteDoc(doc(RCPT(),x.id)));merge(RMETA(),{bytes:increment(-(x.d?.size||0)),n:increment(-1)});docsOpen(kind,id,back)})}
 /* writes the photo changes of an entry (new ones, removed ones) and updates the counter */
 function phCommit(txId,ym,keep,del){const nw=keep.filter(p=>p.isNew);if(!nw.length&&!del.length)return;
   nw.forEach(p=>{phCache.set(p.id,{data:p.data,size:p.size});w(setDoc(doc(RCPT(),p.id),{tx:txId,ym,data:p.data,size:p.size,w:p.w,h:p.h,at:Date.now(),by:S.who}))});

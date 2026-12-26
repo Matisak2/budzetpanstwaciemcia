@@ -8,7 +8,7 @@ import {ULGI,payDateP,saveSplitP} from './today.js';
 import {offBud,fixedWho,isPodName,balance,balDrop,cleanCat,fixedDate,liveOf,planRecon,subsMap,fixedTwin,fixedPlanGap,planOf,backupDoc,BACKUP_KEYS,actuals,inPeriod,ownerOf,PAYERS,payAuto,payOf,payOk,payShare,payLabel,personBudP} from './logic.js';
 import {$,MN,addDays,addMonths,clone,esc,f2,isDate,ls,p2,pg,pnum,rid,td,zl,zl0,money,curSym,fxPlus,priv,plu,dmy} from './util.js';
 import {S,accWho,catL,celebrate,toast,err,ask,CUR,accCur,isP,am,WRAP_F,setWrap,CUR_OPTS,GRPN,accOpts,subOpts,H,PUSH,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,saveCfg,saveAcc,delAccDb,saveSub,saveCat,delCatDb,delSubDb,saveFixed,saveRound,delFixedDb,putTx,putInv,guard,negStop,txOk,infoH} from './core.js';
-import {catColor,RCPT,RMETA,phCache,openTx} from './sheet.js';
+import {catColor,RCPT,RMETA,phCache,openTx,docsOpen} from './sheet.js';
 import {incs,incById,gr,openSlip,saveInc,slipOfTx,slipDrop,slipBack,slipTaken} from './salary.js';
 import {saveYear} from './savings.js';
 import {debtList,debtState} from './debts.js';
@@ -204,8 +204,9 @@ export async function editFixed(fid,kind,pre){if(guard())return;
     fields.push({id:'nj',label:'🏠 Najem – przypominać o ryczałcie (8,5%)?',type:'select',value:f?.najem||'',options:[['','Nie'],['m','Tak – co miesiąc (do 20. następnego miesiąca)'],['q','Tak – co kwartał (do 20. po kwartale)']]});
     if(f0?.ppk)fields.push({id:'p',label:'Wpłaty PPK przy tej pensji',type:'select',value:f?.ppk||'',options:[['','Bez PPK'],...invAccs.map(a=>[a.id,a.name])]})}
   const lsrc=inc&&f0?incs().find(x=>x.fixed==f0.id):null;
-  const r=await ask({title:f0?(inc?'Edytuj przychód stały':'Edytuj opłatę stałą'):(inc?'Nowy przychód stały':'Nowa opłata stała'),text:inc?(lsrc?`Połączony ze źródłem dochodu „${lsrc.name}” – odhaczenie otwiera pasek (💼 Pensje).`:'Np. najem mieszkania albo świadczenie. Pensje wpisujesz w 💼 Pensje – z paska albo z samej kwoty netto.\nNajem: nie wiecie, czy płacić ryczałt co miesiąc, czy co kwartał? Zostawcie „co miesiąc” – zmienicie później.'):'',fields,ok:f0?'Zapisz':'Dodaj',alt:f0?(inc?'Usuń przychód':'Usuń opłatę'):null});
-  if(!r)return;
+  const r=await ask({title:f0?(inc?'Edytuj przychód stały':'Edytuj opłatę stałą'):(inc?'Nowy przychód stały':'Nowa opłata stała'),text:inc?(lsrc?`Połączony ze źródłem dochodu „${lsrc.name}” – odhaczenie otwiera pasek (💼 Pensje).`:'Np. najem mieszkania albo świadczenie. Pensje wpisujesz w 💼 Pensje – z paska albo z samej kwoty netto.\nNajem: nie wiecie, czy płacić ryczałt co miesiąc, czy co kwartał? Zostawcie „co miesiąc” – zmienicie później.'):'',fields,ok:f0?'Zapisz':'Dodaj',alt:f0?(inc?'Usuń przychód':'Usuń opłatę'):null,
+    link:f0?`📎 Dokumenty${f0.docs?.length?' ('+f0.docs.length+')':''}`:null});
+  if(!r)return;if(r=='link')return docsOpen('fix',fid,()=>editFixed(fid));
   if(r=='alt'){if(!await ask({title:inc?'Usunąć przychód stały?':'Usunąć opłatę stałą?',text:f.name+'\nWpisy już zapisane w rejestrze zostaną.',ok:'Usuń',danger:true}))return;S.cfg.fixed=S.cfg.fixed.filter(x=>x.id!=fid);render();delFixedDb(fid);return}
   const amount=pg(r.a),day=Math.round(pnum(r.d));
   if(!r.n.trim())return toast('Podaj nazwę','bad');

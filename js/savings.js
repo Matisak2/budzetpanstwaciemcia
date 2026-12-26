@@ -8,7 +8,7 @@ import {limitPropP,maturitiesP,yearStateP} from './today.js';
 import {seasonal,aggTot,balance,balDrop,liveOf,carStats,yearDueNear,ownerOf,yearLastFor} from './logic.js';
 import {$,MN,MNG,addDays,addMonths,clone,esc,f2,isDate,pnum,rid,td,zl,zl0,money,curSym,plu,dmy} from './util.js';
 import {infoH,S,toast,ask,CUR,isP,CUR_OPTS,accOpts,subOpts,H,HOLD,w,merge,strip,saveAcc,putTx,guard,negStop,posOf} from './core.js';
-import {openTx} from './sheet.js';
+import {openTx,docsOpen} from './sheet.js';
 import {gr} from './salary.js';
 import {remsH,warrantiesH,rems,saveRem,projs} from './debts.js';
 import {accN,render} from './app.js';
@@ -228,7 +228,7 @@ export function yearH(){const ym=S.ym,st=yearState(ym),id=yearAccId();let h='';
     const dd=it.day?`${it.day} ${MNG[+x.due.slice(5)-1]} ${x.due.slice(0,4)}`:dn;
     return`<div class="acc"><div style="min-width:0;flex:1"><div class="r1"><b>${esc(it.name)}</b><b class="num">${zl(it.amount)}</b></div><div class="gbar"><i style="width:${Math.min(100,pc).toFixed(1)}%"></i></div>
       <div class="mini">${x.months<=2&&x.fill<it.amount?'⏰ ':''}termin: ${dd}${+it.every!=12?` · co ${it.every} mies.`:''} · w kopercie ${zl(x.fill)}${x.need?` · odkładaj ok. ${zl(x.need)}/mies.`:' · ✓ uzbierane'}${it.who?` · 👤 ${esc(it.who)}`:''}</div>
-      <div class="btns" style="gap:6px;margin-top:6px"><button class="chip" onclick="payYear('${it.id}')">✓ Zapłacone</button><button class="chip" onclick="editYear('${it.id}')">Edytuj</button></div></div></div>`}).join('')}</div>`;
+      <div class="btns" style="gap:6px;margin-top:6px"><button class="chip" onclick="payYear('${it.id}')">✓ Zapłacone</button><button class="chip" onclick="editYear('${it.id}')">Edytuj</button>${it.docs?.length?`<button class="chip" onclick="docsOpen('year','${it.id}')">📎 ${it.docs.length}</button>`:''}</div></div></div>`}).join('')}</div>`;
   h+=`<div style="padding:0 4px">${infoH('years','Pieniądze na subkoncie wypełniają koperty od najbliższego terminu. Po zapłacie odliczanie rusza od nowa. Ok. 2 tygodnie przed terminem przypomnę o zapłacie.','ⓘ Jak działają koperty')}</div>`;
   return h+remsH()+seaH+warrantiesH()}
 /* a new yearly expense from a date (the shared subaccount is made the first time); every 24 months is counted from that date */
@@ -271,8 +271,9 @@ export async function editYear(id,pre){if(guard())return;const y0=id?years().fin
     {id:'dy',label:'Dzień płatności (1–31, opcjonalnie)',type:'int',value:y0?.day||'',ph:'przypomnę ok. 2 tygodnie wcześniej'},
     {id:'e',label:'Jak często',type:'select',value:String(y0?.every||12),options:everyOpts(y0?.every)},
     {id:'s',label:'Pozycja budżetu',type:'select',value:y0?.sub||pre.sub||'',options:[['','— wybierz —'],...subOpts('exp')]},
-    {id:'wh',label:'👥 Dotyczy – komu przypominać',type:'select',value:y0?.who||pre.who||'',options:[['','Wspólne – oboje'],['Mati','Mati'],['Wercia','Wercia']]}],ok:y0?'Zapisz':'Dodaj',alt:y0?'Usuń':null});
-  if(!r)return;if(r=='alt'){S.cfg.years=years().filter(x=>x.id!==y0.id);render();delYearDb(y0.id);return toast('Usunięto')}
+    {id:'wh',label:'👥 Dotyczy – komu przypominać',type:'select',value:y0?.who||pre.who||'',options:[['','Wspólne – oboje'],['Mati','Mati'],['Wercia','Wercia']]}],ok:y0?'Zapisz':'Dodaj',alt:y0?'Usuń':null,
+    link:y0?`📎 Dokumenty${y0.docs?.length?' ('+y0.docs.length+')':''}`:null});
+  if(!r)return;if(r=='link')return docsOpen('year',y0.id,()=>editYear(y0.id));if(r=='alt'){S.cfg.years=years().filter(x=>x.id!==y0.id);render();delYearDb(y0.id);return toast('Usunięto')}
   const amount=gr(r.a);if(!r.n.trim()||amount<=0)return toast('Podaj nazwę i kwotę','bad');if(!r.s)return toast('Wybierz pozycję budżetu','bad');
   const dy=Math.round(pnum(r.dy||''))||0,body={id:y0?.id||'y'+rid(),name:r.n.trim(),amount,month:+r.m,day:dy>=1&&dy<=31?dy:0,every:+r.e,sub:r.s,who:r.wh||''};
   /* 📅 every 2 years etc.: the term comes only from `last` – keep it while the month stays, otherwise the first term = the nearest such month (after the last payment) */

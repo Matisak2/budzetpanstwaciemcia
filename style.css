@@ -783,3 +783,5 @@ details.more[open]>summary::after{bottom:0} /* rozwinięte: pole stuknięcia nie
 .petk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
 .petk>div{background:#fdf2f8;border-radius:12px;padding:8px 6px;text-align:center;min-width:0}
 .petk b{display:block;font-size:15px;overflow-wrap:anywhere}
+/* 📎 documents of a fixed payment / yearly expense (przegląd 26.12) – thumbnails = .phs of receipts, a little room for the × */
+.docs{padding-top:8px}

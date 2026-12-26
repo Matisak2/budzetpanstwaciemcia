@@ -327,7 +327,7 @@ Każdy punkt = osobny push. Kolejność: 1 → 7 → 5 → 4 → 6 → 10 → 9 
 - [x] 5. ⏳ Koniec darmowego okresu subskrypcji: `fixedM.trial`, bez zaległości do tego dnia (`dueAlerts`), `trialP` w Na dziś 3 dni przed – 7 dni po (`k:'trial'`, push 2 dni przed i w dniu), „Rezygnuję” (`trialEnd`, z Cofnij) / „Zostaje”; demo Disney+; Co nowego v85
 - [x] 4. 🛍️ Do zwrotu w sklepie: pole `ret` w wpisie (przycisk „🛍️ Do zwrotu” – 14 / 30 dni / do dnia), `retP` w Na dziś od 2 dni przed do 3 dni po (bez zwróconych w całości), „Oddaję – zwrot” (`markRefund`) / „Zostaje”; 🛍️ w Rejestrze; demo „Buty”; Co nowego v86
 - [x] 6. 🐾 Kotki: zdrowie i koszty: „🐾 Weterynarz” w Roczne i terminy (`petRems` – szczepienie 12, odrobaczanie 3, kontrola 12 mies., jako przypomnienia `remM`), karta „🐾 Bailey i Ivo” w Analizie (`petCostP` – miesiąc, rok, średnia, osobno z notatki); Co nowego v87
-- [ ] 10. 🗂️ Dokumenty przy opłatach i umowach
+- [x] 10. 🗂️ Dokumenty przy opłatach i umowach – zrobione jako 📎: `docsOpen(kind,id)` w `sheet.js` (zdjęcia jak paragony w `receipts` z `doc:'fix:id'/'year:id'`, lista `docs[]` w opłacie / wydatku rocznym, do 6), przycisk „📎 Dokumenty” w edycji (`ask` z `link`), 📎 N na liście; Co nowego v88
 - [ ] 9. ⚡ Liczniki mediów
 - [ ] 8. 📉 Prognoza kont na 12 miesięcy
 Z przeglądu 26.12 (do zrobienia przy okazji, bez osobnej zgody nie ruszane): blokada podwójnego „Zapisz”, odsetki „do końca roku” w grudniu, jedna karta „Na dziś” na wydatek roczny, napisy w Analizie, NEWS/HELP w `help.js` w opisach dla Claude, sprawdzić 🔸 październik (onceMig) i usunąć kod migracji.
