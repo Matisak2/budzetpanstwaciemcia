@@ -2,8 +2,8 @@
    Uruchomienie: node tests/calc.mjs   (uruchamiany przez .github/workflows/test.yml). Kwoty w groszach. */
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
-import {priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
-import {aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
+import {trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
+import {dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
 import fs from 'node:fs';
@@ -1091,5 +1091,15 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   const half=priceUpP({...cfg,years:[]},[T('a','nf','2026-06-01',4000),T('b','nf','2026-12-01',4300)],'2026-12-10');
   eq('Podwyżki – bez roku: pół roku temu (+3 zł = 7,5%)',half.map(x=>[x.diff,x.ref.id]),[[300,'a']]);
   eq('Podwyżki – inna waluta nie porównywana',priceUpP({...cfg,years:[]},[T('a','nf','2025-12-01',4000,{acc:'e1'}),T('b','nf','2026-12-01',4900)],'2026-12-10'),[])}
+/* ---------- ⏳ okres próbny opłaty stałej ---------- */
+{const cfg={accs:[{id:'a'}],fixed:[{id:'d',kind:'exp',name:'Disney+',amount:3799,day:29,acc:'a',trial:'2026-12-28'},{id:'n',kind:'exp',name:'Netflix',amount:4300,day:5,acc:'a'}]};
+  eq('Okres próbny – 3 dni przed: jest, za 2',trialP(cfg,'2026-12-25').map(r=>[r.key,r.d]),[['trial:d:2026-12-28',3]]);
+  eq('Okres próbny – 4 dni przed: jeszcze nie',trialP(cfg,'2026-12-24'),[]);
+  eq('Okres próbny – tydzień po: jest, 8 dni po: nie',[trialP(cfg,'2027-01-04').length,trialP(cfg,'2027-01-05').length],[1,0]);
+  eq('Okres próbny – „Zostaje” chowa',trialP(cfg,'2026-12-27',{'trial:d:2026-12-28':true}),[]);
+  // termin płatności 29.12 po okresie próbnym – przypomnienie jutro; termin w okresie (np. 20.12) – bez zaległości
+  eq('Okres próbny – zapłata po końcu okresu',dueAlerts(cfg.fixed,[],'2026-12-28').filter(x=>x.f.id=='d').map(x=>x.when),['tomorrow']);
+  eq('Okres próbny – termin w okresie nie zalega',dueAlerts([{...cfg.fixed[0],day:20}],[],'2026-12-26'),[]);
+  eq('Bez okresu próbnego – zaległość jak dotąd',dueAlerts([{...cfg.fixed[0],day:20,trial:''}],[],'2026-12-26').map(x=>x.when),['late'])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

@@ -57,6 +57,8 @@
     const payDay=(ym,last)=>{let d=new Date(+ym.slice(0,4),+ym.slice(5)-1,last?daysIn(ym):10);while(d.getDay()==0||d.getDay()==6)d.setDate(d.getDate()-1);return d.getDate()};
     const ppkLots={};
     const fixedM={};FIX.forEach(([id,name,amount,day,s,acc,kind],o)=>{fixedM[id]={name,amount,day,sub:sid[s],acc,kind,o}});fixedM.f8={name:'Na oszczędności',amount:100000,day:11,sub:'',acc:'aJ',to:'aS',kind:'tr',o:8};fixedM.f9={name:'Na wspólne',amount:300000,day:11,sub:'',acc:'aM',to:'aJ',kind:'tr',o:9};fixedM.f10={name:'Na wspólne',amount:300000,day:11,sub:'',acc:'aW',to:'aJ',kind:'tr',o:10};
+    /* ⏳ a free trial ending in 2 days – „Na dziś” asks whether it stays (przegląd 26.12, punkt 5) */
+    {const t2=iso(new Date(Date.now()+2*864e5)),d3=new Date(Date.now()+3*864e5).getDate();fixedM.f11={name:'Disney+',amount:3799,day:d3,sub:sid['Chmura i aplikacje'],acc:'aJ',kind:'exp',trial:t2,o:11}}
     /* 📅 yearly expenses (envelopes on the shared sub-account aY) and dates without an amount – months counted from today, so the demo always has something coming */
     const mOf=k=>addMonths(ym0,k),YEAR={},REM={};
     [['y1','🛡️ OC i AC samochodu',145000,mOf(2),15,'Ubezpieczenie auta'],['y2','🏠 Ubezpieczenie mieszkania',42000,mOf(5),1,'Ubezpieczenie mieszkania'],['y3','🔧 Przegląd auta',25000,mOf(8),20,'Serwis auta'],['y4','🎁 Prezenty świąteczne',120000,ym0.slice(0,4)+'-12',10,'Święta i okazje']]

@@ -194,6 +194,8 @@ export async function editFixed(fid,kind,pre){if(guard())return;
     {id:'s',label:'Pozycja budżetu',type:'select',value:f?.sub||'',options:[['','— wybierz —'],...subOpts(kind)]},
     {id:'c',label:inc?'Wpływa na konto':'Płacone z konta',type:'select',value:f?.acc||S.cfg.accs.find(a=>a.grp=='cur')?.id,options:accOpts()}];
   fields.push({id:'wh',label:'👥 Dotyczy',type:'select',value:f?.who||'',options:[['','Jak konto'],['Mati','Mati'],['Wercia','Wercia'],['Wspólne','Wspólne']]});
+  /* ⏳ a free trial (przegląd 26.12, punkt 5): no payment due until that day, „Na dziś” asks 2 days before whether it stays */
+  if(!inc)fields.push({id:'tr',label:'⏳ Za darmo do (okres próbny, opcjonalnie) – zapytam 2 dni wcześniej',type:'date',value:f?.trial||''});
   if(!inc)fields.push({id:'u',label:'📄 Umowa do (opcjonalnie) – przypomnę 2 miesiące wcześniej',type:'date',value:f?.until||''});
   if(!inc)fields.push({id:'rn',label:'📄 Po końcu umowy',type:'select',value:f?.renew||'',
     options:[['','Zapytaj mnie, czy dalej płacimy'],['y','Przedłuża się sama co rok – liczę dalej']]});
@@ -210,7 +212,7 @@ export async function editFixed(fid,kind,pre){if(guard())return;
   if(amount<=0&&!(inc&&r.v=='1'))return toast('Podaj kwotę większą od zera','bad');
   if(day<1||day>31)return toast('Dzień miesiąca musi być od 1 do 31','bad');
   if(!r.s)return toast('Wybierz pozycję budżetu','bad');
-  const body={id:f0?.id||'f'+rid(),name:r.n.trim(),amount,day,sub:r.s,acc:r.c,kind,who:r.wh||''};if(!inc){body.debt=r.db||'';body.until=isDate(r.u)?r.u:'';body.renew=body.until&&r.rn=='y'?'y':''}
+  const body={id:f0?.id||'f'+rid(),name:r.n.trim(),amount,day,sub:r.s,acc:r.c,kind,who:r.wh||''};if(!inc){body.debt=r.db||'';body.until=isDate(r.u)?r.u:'';body.renew=body.until&&r.rn=='y'?'y':'';body.trial=isDate(r.tr)?r.tr:''}
   if(inc){body.vary=r.v=='1';body.ppk=r.p||'';body.najem=r.nj||''}
   let tgt=f0;if(f0)Object.assign(f0,body);else{tgt=body;S.cfg.fixed.push(body)}
   render();saveFixed(tgt)}
@@ -228,6 +230,11 @@ export async function umowaEnd(fid){if(guard())return;const f=(S.cfg.fixed||[]).
   if(r.k=='ext'&&!(isDate(r.d)&&r.d>td()))return toast('Wpisz datę końca nowej umowy (w przyszłości)','bad');
   f.until=r.k=='ext'?r.d:r.k=='auto'?f.until:'';f.renew=r.k=='auto'?'y':'';render();saveFixed(f);
   toast(r.k=='auto'?'Zapisane – umowa przedłuża się sama, przypomnę przed kolejnym końcem':r.k=='ext'?'Zapisane – przypomnę 2 miesiące przed końcem':'Zapisane – opłata liczy się dalej')}
+/* ⏳ the free trial of a fixed payment ends (🔔 Na dziś): „Rezygnuję” removes it from 📌 Stałe („Cofnij” brings it back), entries stay */
+export async function trialEnd(fid){if(guard())return;const f=(S.cfg.fixed||[]).find(x=>x.id==fid);if(!f)return toast('Tej opłaty już nie ma');
+  if(!await ask({title:`⏳ Rezygnujecie z „${f.name}”?`,text:`Usunę opłatę z 📌 Stałe (${am(f.amount,f.acc)} miesięcznie) – nie będzie liczona w planie, w „Na dziś” ani w mailu.\n\nPamiętaj, żeby anulować ją też w serwisie albo w App Store (Ustawienia → Twoje imię → Subskrypcje) – inaczej pobiorą pierwszą opłatę.`,ok:'Rezygnuję',danger:true}))return;
+  const keep=clone(f);S.cfg.fixed=S.cfg.fixed.filter(x=>x.id!=fid);render();delFixedDb(fid);
+  toast('Usunięto „'+f.name+'”','',{label:'Cofnij',fn:()=>{if(S.cfg.fixed.some(x=>x.id==keep.id))return;S.cfg.fixed.push(keep);render();saveFixed(keep)}})}
 /* 🔁 a fixed transfer: to savings, but also to the shared account, the other person's account or a sub-account (only transfers to savings count as „odłożone”) */
 export async function editFixedTr(f,pre){const p=f||pre||null,savs=S.cfg.accs.filter(a=>(a.grp=='sav'||a.grp=='inv'||a.grp=='sub')&&!a.archived),svd=debtList('owe').filter(d=>d.saveAcc&&(debtState(d).left>0||d.id==f?.saveFor));
   const r=await ask({title:f?'Stały przelew':'Nowy stały przelew',text:f?'':'Na oszczędności, na konto wspólne, na konto drugiej osoby albo na subkonto. Jako „odłożone” liczą się tylko przelewy na oszczędności i inwestycje.',fields:[{id:'n',label:'Nazwa',value:p?.name||'',ph:'np. Oszczędności co miesiąc albo Na wspólne'},{id:'a',label:'Kwota (zł)',type:'decimal',value:p?.amount?f2(p.amount):''},

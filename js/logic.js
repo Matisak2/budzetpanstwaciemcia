@@ -151,9 +151,11 @@ export const fixedDate=(f,ym)=>ym+'-'+p2(Math.min(Math.max(1,+f.day||1),daysIn(y
 /* unpaid fixed costs that are overdue this month, due today or due tomorrow (tomorrow may already be next month) */
 export function dueAlerts(fixed,tx,today){const out=[],tom=addDays(today,1);
   const paid=(f,ym)=>tx.some(t=>t.fixedId===f.id&&t.date.startsWith(ym));
-  for(const f of fixed){const ym=today.slice(0,7),due=fixedDate(f,ym);
+  for(const f of fixed){const ym=today.slice(0,7),due=fixedDate(f,ym),tom2=fixedDate(f,tom.slice(0,7));
+    /* ⏳ a free trial: nothing to pay up to its last day */
+    if(f.trial&&f.kind!='inc'&&tom2<=f.trial)continue;
     if(f.kind=='inc'){if(!paid(f,ym)&&due<today)out.push({f,when:'inc',due});continue}
-    if(!paid(f,ym)){if(due<today)out.push({f,when:'late',due});else if(due==today)out.push({f,when:'today',due});else if(due==tom)out.push({f,when:'tomorrow',due})}
+    if(!paid(f,ym)&&!(f.trial&&due<=f.trial)){if(due<today)out.push({f,when:'late',due});else if(due==today)out.push({f,when:'today',due});else if(due==tom)out.push({f,when:'tomorrow',due})}
     const tym=tom.slice(0,7);if(tym!=ym&&fixedDate(f,tym)==tom&&!paid(f,tym))out.push({f,when:'tomorrow',due:tom})}
   const ord={late:0,today:1,tomorrow:2,inc:3};return out.sort((a,b)=>ord[a.when]-ord[b.when]||a.due.localeCompare(b.due))}
 /* bulk reconcile: diffs per account → transfers (too much → too little), leftovers → adjustments; investment accounts → value change */

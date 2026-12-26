@@ -84,6 +84,9 @@ export function limitPropP(market,hraw){const L=market?.limits;if(!L?.year||!L.i
    (rates.ok; it runs but every source fails = stopped too), older readings without ok – from their date */
 export function automatStale(market,today){const d=market?.rates?.ok||market?.rates?.date;if(!d)return 0;let n=0;for(let x=addDays(d,1);x<=today;x=addDays(x,1)){const w=new Date(x+'T12:00:00').getDay();if(w&&w<6)n++}return n>=3?dd(d,today):0}
 /* 🧹 tidiness guard: possible duplicates, entries without a position or account, negative current accounts, payslips that do not add up */
+/* ⏳ fixed payments whose free trial (f.trial) ends in 3 days or ended up to 7 days ago, not answered („Zostaje” = checkIgnore trial:id:date) → {key,f,d} */
+export function trialP(cfg,today,ign={}){return(cfg.fixed||[]).filter(f=>f.trial&&(f.kind||'exp')!='inc').map(f=>({key:'trial:'+f.id+':'+f.trial,f,d:dd(today,f.trial)}))
+  .filter(r=>r.d<=3&&r.d>=-7&&!ign[r.key])}
 /* 📈 a fixed payment (📌, not „zmienna”) or a yearly expense (📅) got more expensive (przegląd 26.12, punkt 7): its last payment (fixed – in the last
    62 days, yearly – in the last 120) against one from about a year before (330+ days; otherwise the oldest from 150+ days before), same currency.
    A rise of at least 5 zł, or 1 zł and 5% → {key 'up:'+id+':'+last payment id,f|it,last,ref,diff,year (≈ more a year),kind:'fix'|'year'} */
@@ -344,6 +347,10 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
   for(const w of ['Mati','Wercia']){const r=subsReviewP(cfg,hraw,w,today);if(r)out.push({key:r.key,icon:'📋',text:`${w}: przegląd subskrypcji raz w roku – ${r.list.length} ${plu(r.list.length,'subskrypcja','subskrypcje','subskrypcji')}, razem ok. ${zl(r.month*12)} rocznie. Czy wszystkich nadal używacie?`,go:{a:'subs'},label:'Przejrzyj',k:'subs',who:w,quiet:day!=1})}
   /* 💡 a repeating payment / transfer: only to the owner of the account it goes from (a shared account – both) */
   if(checks){for(const r of recurringP(cfg,tx,today,hraw?.checkIgnore))out.push({key:r.key,icon:r.kind=='tr'?'🔁':'📌',text:r.kind=='tr'?`Przelew ${r.name} – ${money(r.amount,cm[r.acc])} co miesiąc od 3 miesięcy. Dodać do stałych przelewów?`:`„${r.name}” – ${money(r.amount,cm[r.acc])} co miesiąc od 3 miesięcy. Dodać do opłat stałych?`,go:{a:'recFix',key:r.key},label:'Dodaj',k:'rec',who:person(ownerOf(accOf(r.acc)))});
+    /* ⏳ a free trial ends: 2 days before (a notification then and on the day), until a week after – „Rezygnuję” / „Zostaje” */
+    for(const r of trialP(cfg,today,hraw?.checkIgnore)){const f=r.f,when=r.d>1?`za ${r.d} dni`:r.d==1?'jutro':r.d==0?'dziś':'się skończył';
+      out.push({key:r.key,icon:'⏳',text:`„${f.name}” – darmowy okres ${r.d<0?'skończył się':'kończy się'} ${r.d<0?dmy(f.trial):when+' ('+dmy(f.trial)+')'}, potem ${money(+f.amount||0,cm[f.acc]||'PLN')} co miesiąc. Zostawiacie?`,
+        go:{a:'trialEnd',id:f.id},label:'Rezygnuję',k:'trial',later:r.d>2,quiet:r.d!=2&&r.d!=0,who:person(fixedWho(cfg,f))})}
     /* 📈 a price rise – a quiet hint under „💡 Podpowiedzi” (k:'up') */
     for(const r of priceUpP(cfg,tx,today,hraw?.checkIgnore)){const nm=r.f.name,when=MNG[+r.ref.date.slice(5,7)-1]+' '+r.ref.date.slice(0,4);
       out.push({key:r.key,icon:'📈',text:`„${nm}” podrożało: ${money(r.ref.amount,r.cur)} → ${money(r.last.amount,r.cur)} (+${money(r.diff,r.cur)}, ok. +${money(r.year,r.cur)} rocznie) – w porównaniu z ${when}.${r.kind=='fix'&&(+r.f.amount||0)<r.last.amount?' W opłacie stałej jest jeszcze stara kwota.':''} Może da się taniej?`,

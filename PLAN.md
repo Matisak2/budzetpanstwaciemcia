@@ -324,7 +324,7 @@ Zrobione 13.12 w oknie przeglądu (Co nowego 82); polecenie `PROMPT-jednorazowe.
 Każdy punkt = osobny push. Kolejność: 1 → 7 → 5 → 4 → 6 → 10 → 9 → 8.
 - [x] 1. 💳 Apple Pay → gotowy wydatek: instrukcja automatyzacji „Transakcja” (`payHelp`), kwota z walutą (`payAmt`), obca waluta → „Płatność w obcej walucie”; Co nowego v83
 - [x] 7. 📈 Podwyżki opłat stałych i wydatków rocznych: `priceUpP` w `today.js` (ostatnia zapłata vs rok / pół roku temu, ≥ 5 zł albo ≥ 5% i 1 zł), 💡 Podpowiedzi `k:'up'`, „Zmień kwotę” / „Wiem”; Co nowego v84
-- [ ] 5. ⏳ Koniec darmowego okresu subskrypcji
+- [x] 5. ⏳ Koniec darmowego okresu subskrypcji: `fixedM.trial`, bez zaległości do tego dnia (`dueAlerts`), `trialP` w Na dziś 3 dni przed – 7 dni po (`k:'trial'`, push 2 dni przed i w dniu), „Rezygnuję” (`trialEnd`, z Cofnij) / „Zostaje”; demo Disney+; Co nowego v85
 - [ ] 4. 🛍️ Do zwrotu w sklepie
 - [ ] 6. 🐾 Kotki: zdrowie i koszty
 - [ ] 10. 🗂️ Dokumenty przy opłatach i umowach
