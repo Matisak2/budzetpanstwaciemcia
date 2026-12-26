@@ -42,6 +42,8 @@ function updX(){if(!S.cfg)return;const exp=S.etype=='exp'&&!S.refEdit,amt=calcAm
   const u=ULGI[$('mulga').value];$('mulgaHint').textContent=u?u.d:'';$('mulgaHint').hidden=!u;
   /* 🤝 za kogoś: a field after the button (or when the entry has it) */
   $('mforWrap').hidden=!(exp&&(S.forOpen||$('mfor').value.trim()));$('mforBtn').hidden=!exp||!$('mforWrap').hidden;
+  /* 🛍️ do zwrotu (przegląd 26.12, punkt 4): a field after the button, or when the entry has a return date */
+  $('mretWrap').hidden=!(exp&&(S.retOpen||$('mret').value));$('mretBtn').hidden=!exp||!$('mretWrap').hidden;$('mretd').hidden=$('mret').value!='date';
   /* 🔸 jednorazowe (Y2): from 300 zł, or always when the entry is already marked (so the mark can be taken off) */
   const ob=$('monce');ob.hidden=!(exp&&(amt>=ONCE_MIN||S.onceOn||S.onceWas));if(ob.hidden)return;ob.setAttribute('aria-pressed',!!S.onceOn);
   ob.innerHTML=`<span class="cn">🔸</span><span class="ct"><b>Jednorazowe</b><small>nie psuje średnich – zakup, który się nie powtórzy</small></span><span class="ck">${S.onceOn?'✓':''}</span>`}
@@ -183,7 +185,7 @@ export function openTx(id,pre){if(guard())return;
   if(!t)autoWho();
   $('mn').value=t?stripFx(t.note):(pre?.note||'');if(!t&&pre?.note&&!pre.sub)setTimeout(()=>$('mn').dispatchEvent(new window.Event('input')),0);
   $('mwar').value=t?.war?'date':'';$('mward').value=t?.war||'';$('mulga').value=t?.ulga||'';S.ulgaOpen=!!t?.ulga;
-  S.onceOn=!!t?.once;S.onceWas=!!t?.once;  $('mfor').value=t?.forWho||'';S.forOpen=!!t?.forWho;$('mforL').innerHTML=forNames().map(n=>`<option value="${esc(n)}">`).join('');updX();
+  S.onceOn=!!t?.once;S.onceWas=!!t?.once;  $('mfor').value=t?.forWho||'';S.forOpen=!!t?.forWho;$('mret').value=t?.ret?'date':'';$('mretd').value=t?.ret||'';S.retOpen=!!t?.ret;$('mforL').innerHTML=forNames().map(n=>`<option value="${esc(n)}">`).join('');updX();
   {const f=x=>new Date(x).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
    $('shWho').textContent=t&&(t.by||t.eby)?[t.by?`➕ ${t.by=='Wercia'?'dodała':'dodał'} ${t.by}${t.ts?' · '+f(t.ts):''}`:'',t.eby?`✏️ ${t.eby=='Wercia'?'zmieniła':'zmienił'} ${t.eby}${t.eAt?' · '+f(t.eAt):''}`:''].filter(Boolean).join('   '):'';$('shWho').hidden=!$('shWho').textContent}
   setMs(t?t.sub:pre?.sub||(pre?.debt&&S.debts[pre.debt]?.sub)||'');renderSplit();fillDebt(t?.debt||pre?.debt||'');updDebtHint(!t&&!pre?.amount);fillProj(t?.proj||pre?.proj||'');$('mlit').value=t?.lit?String(t.lit).replace('.',','):'';$('modo').value=t?.odo||'';S.coinOn=true;updCoin();
@@ -259,6 +261,8 @@ export async function saveTx(next){if(guard())return;
   {const wv=type=='exp'&&!$('mwarWrap').hidden?$('mwar').value:'',war=wv=='date'?(isDate($('mward').value)?$('mward').value:''):wv?addM(date,+wv):'';if(war)body.war=war;else if(old?.war)body.war='';
    const ul=type=='exp'&&!$('mulgaWrap').hidden?$('mulga').value:'';if(ul){body.ulga=ul;body.ulgaWho=base.who}else if(old?.ulga){body.ulga='';body.ulgaWho=''}}
   /* 🤝 za kogoś – also every part of a split receipt (base); with returns already given back it cannot just be switched off */
+  {const rv=type=='exp'&&!$('mretWrap').hidden?$('mret').value:'',ret=rv=='date'?(isDate($('mretd').value)?$('mretd').value:''):rv?addDays(date,+rv):'';
+   if(ret)body.ret=ret;else if(old?.ret)body.ret=''}
   {const fw=type=='exp'&&!$('mforWrap').hidden?$('mfor').value.trim().slice(0,40):'';if(fw){body.forWho=fw;base.forWho=fw}
    else if(old?.forWho){if(liveOf(S.tx).some(x=>x.forOf===old.id))return toast('Ta osoba już coś oddała – w 👛 Konta → 🔺 Nam winni wybierz „Nie odda – wlicz do budżetu”','bad');body.forWho=''}}
   /* 🔸 jednorazowe – also every part of a split receipt; taking the mark off writes once:false (never an entry changed in place) */
@@ -327,6 +331,8 @@ $('mproj').onchange=()=>updProj();
 $('mwar').onchange=()=>{if($('mwar').value=='date'&&!$('mward').value)$('mward').value=addM($('md').value||td(),24);updX()};
 $('mulga').onchange=()=>updX();$('mulgaBtn').onclick=()=>{S.ulgaOpen=true;updX()};
 $('mforBtn').onclick=()=>{S.forOpen=true;updX();setTimeout(()=>$('mfor').focus(),50)};
+$('mretBtn').onclick=()=>{S.retOpen=true;$('mret').value='14';updX()};
+$('mret').onchange=()=>{if($('mret').value=='date'&&!$('mretd').value)$('mretd').value=addDays($('md').value||td(),14);updX()};
 $('monce').onclick=()=>{S.onceOn=!S.onceOn;updX()};
 $('mphBtn').onclick=()=>$('mphIn').click();
 $('mphIn').onchange=async e=>{const files=[...e.target.files];e.target.value='';const room=PH_MAX-PH.filter(p=>!p.removed).length;if(files.length>room)toast(`Najwyżej ${PH_MAX} zdjęcia przy jednym wpisie`);

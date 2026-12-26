@@ -2,7 +2,7 @@
    Uruchomienie: node tests/calc.mjs   (uruchamiany przez .github/workflows/test.yml). Kwoty w groszach. */
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
-import {trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
+import {retP,trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
 import {dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
@@ -1101,5 +1101,14 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   eq('Okres próbny – zapłata po końcu okresu',dueAlerts(cfg.fixed,[],'2026-12-28').filter(x=>x.f.id=='d').map(x=>x.when),['tomorrow']);
   eq('Okres próbny – termin w okresie nie zalega',dueAlerts([{...cfg.fixed[0],day:20}],[],'2026-12-26'),[]);
   eq('Bez okresu próbnego – zaległość jak dotąd',dueAlerts([{...cfg.fixed[0],day:20,trial:''}],[],'2026-12-26').map(x=>x.when),['late'])}
+/* ---------- 🛍️ do zwrotu w sklepie ---------- */
+{const tx=[{id:'b',type:'exp',amount:30000,date:'2026-12-14',ret:'2026-12-28'},{id:'k',type:'exp',amount:5000,date:'2026-12-14',ret:'2026-12-28'},
+    {id:'kr',type:'inc',amount:5000,refundOf:'k',date:'2026-12-20'},{id:'s',type:'exp',amount:9000,date:'2026-12-14',ret:'2026-12-28'},{id:'sr',type:'inc',amount:4000,refundOf:'s',date:'2026-12-20'},
+    {id:'x',type:'exp',amount:1000,date:'2026-12-14',ret:'2026-12-28',deleted:true}];
+  // buty – całe do oddania; kurtka – zwrócona w całości (nie przypominam); sweter – zwrócono 40 zł z 90 → zostaje 50 zł; usunięty – pomijany
+  eq('Do zwrotu – 2 dni przed',retP(tx,'2026-12-26').map(r=>[r.t.id,r.d,r.left]),[['b',2,30000],['s',2,5000]]);
+  eq('Do zwrotu – 3 dni przed: jeszcze nie',retP(tx,'2026-12-25'),[]);
+  eq('Do zwrotu – 3 dni po: jest, 4 dni po: nie',[retP(tx,'2026-12-31').length,retP(tx,'2027-01-01').length],[2,0]);
+  eq('Do zwrotu – „Zostaje” chowa',retP(tx,'2026-12-27',{'ret:b:2026-12-28':true}).map(r=>r.t.id),['s'])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

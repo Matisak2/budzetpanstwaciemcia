@@ -325,7 +325,7 @@ Każdy punkt = osobny push. Kolejność: 1 → 7 → 5 → 4 → 6 → 10 → 9 
 - [x] 1. 💳 Apple Pay → gotowy wydatek: instrukcja automatyzacji „Transakcja” (`payHelp`), kwota z walutą (`payAmt`), obca waluta → „Płatność w obcej walucie”; Co nowego v83
 - [x] 7. 📈 Podwyżki opłat stałych i wydatków rocznych: `priceUpP` w `today.js` (ostatnia zapłata vs rok / pół roku temu, ≥ 5 zł albo ≥ 5% i 1 zł), 💡 Podpowiedzi `k:'up'`, „Zmień kwotę” / „Wiem”; Co nowego v84
 - [x] 5. ⏳ Koniec darmowego okresu subskrypcji: `fixedM.trial`, bez zaległości do tego dnia (`dueAlerts`), `trialP` w Na dziś 3 dni przed – 7 dni po (`k:'trial'`, push 2 dni przed i w dniu), „Rezygnuję” (`trialEnd`, z Cofnij) / „Zostaje”; demo Disney+; Co nowego v85
-- [ ] 4. 🛍️ Do zwrotu w sklepie
+- [x] 4. 🛍️ Do zwrotu w sklepie: pole `ret` w wpisie (przycisk „🛍️ Do zwrotu” – 14 / 30 dni / do dnia), `retP` w Na dziś od 2 dni przed do 3 dni po (bez zwróconych w całości), „Oddaję – zwrot” (`markRefund`) / „Zostaje”; 🛍️ w Rejestrze; demo „Buty”; Co nowego v86
 - [ ] 6. 🐾 Kotki: zdrowie i koszty
 - [ ] 10. 🗂️ Dokumenty przy opłatach i umowach
 - [ ] 9. ⚡ Liczniki mediów

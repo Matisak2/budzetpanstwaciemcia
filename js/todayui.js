@@ -6,7 +6,7 @@ import {recurringP,automatStale,todayItems as todayItemsP,todayRank,typedToday} 
 import {liveOf,seenBy,agg,planOf,avgActuals,yearSubs,fixedPlanGap} from './logic.js';
 import {$,esc,ls,td,zl0,plu,daysIn,addDays,payAmt} from './util.js';
 import {DEMO,S,infoTog,toast,err,ask,H,PUSH,w,merge,liveById,guard} from './core.js';
-import {openTx} from './sheet.js';
+import {openTx,markRefund} from './sheet.js';
 import {editFixed,umowaEnd,trialEnd,goFixed,exportJson,editInt,planToFixed,pbudOf,pbudBad,pbudHalf} from './actions.js';
 import {openSlip,openSubs} from './salary.js';
 import {openClose} from './close.js';
@@ -84,7 +84,7 @@ export function runGo(g){if(!g||!S.cfg)return;closeToday();const a=g.a;
   if(a=='lent'||a=='owe'){S.accView=a;return goTab('acc')}if(a=='rata')return openTx(null,{type:'exp',debt:g.id});if(a=='acc'){S.accView='acc';return goTab('acc')}if(a=='inst'){goTab('sav');return openInst(g.acc)}
   if(a=='tr')return openTx(null,{type:'tr',to:g.to,...(+g.amount>0?{amount:+g.amount}:{})});if(a=='sav'){S.sub='all';return goTab('sav')}if(a=='asset'){S.sub='all';goTab('sav');return editAsset(g.id)}if(a=='goals'){S.sub='all';goTab('sav');return openGoals()}if(a=='sand'){S.sub='all';goTab('sav');return openSand()}if(a=='where'||a=='plan'||a=='ank'){S.sub='all';goTab('sav');return a=='where'?openWhere():a=='plan'?openPlan():openAnk()}if(a=='limits'){goTab('sav');return editLimits()}
   if(a=='backup')return exportJson();if(a=='automat')return window.open('https://github.com/Matisak2/budzetpanstwaciemcia/actions','_blank');
-  if(a=='recFix')return addRecFixed(g.key);if(a=='umowaEnd')return umowaEnd(g.id);if(a=='trialEnd')return trialEnd(g.id);if(a=='fixEdit'){S.fixSub='fix';goTab('fix');return editFixed(g.id)}
+  if(a=='recFix')return addRecFixed(g.key);if(a=='umowaEnd')return umowaEnd(g.id);if(a=='trialEnd')return trialEnd(g.id);if(a=='ret')return liveById(g.id)?markRefund(g.id):toast('Tego wpisu już nie ma');if(a=='fixEdit'){S.fixSub='fix';goTab('fix');return editFixed(g.id)}
   if(a=='round'){goTab('set');return setPage('cat')}if(a=='close')return openClose();if(a=='subs')return openSubs();
   if(a=='pbud'){S.ym=td().slice(0,7);infoTog('pbudw',true);goTab('dash');setTimeout(()=>{const e=$('pbud');if(e){e.scrollIntoView({block:'start',behavior:'smooth'});e.querySelector('details.pbr .t-exp')?.closest('details')?.setAttribute('open','')}},60);return}
   if(a=='dash'||a=='fillAvg'||a=='planFix'){S.ym=td().slice(0,7);if(g.bf)S.bf=g.bf;goTab('dash');if(a=='fillAvg')return fillAvg();if(a=='planFix')return planToFixed();return}
@@ -93,7 +93,7 @@ export function runGo(g){if(!g||!S.cfg)return;closeToday();const a=g.a;
 export const goFromHash=h=>{const m=/go=([^&]+)(.*)/.exec(h||'');if(!m)return null;const g={a:decodeURIComponent(m[1])};new window.URLSearchParams(m[2].replace(/^&/,'')).forEach((v,k)=>g[k]=v);return g};
 export function todayGo(i){runGo((S.todayL||[])[i]?.go)}
 /* the second button of an item in „Na dziś” – by the kind of its key */
-const GHOST={over:'Wiem',near:'Wiem',toplan:'Nie teraz',gap:'Wiem',rec:'Nie, dzięki',umowa:'Załatwione',rules:'Załatwione',yearpay:'Załatwione',najem:'✓ Zapłacone',pit:'✓ Złożone',pit28:'✓ Złożone',young:'Wiem',close:'Pomiń',short:'Wiem',int:'Pomiń',promo:'Wiem',pit38:'✓ Rozliczone',subs:'Przejrzane',up:'Wiem',trial:'Zostaje'};
+const GHOST={over:'Wiem',near:'Wiem',toplan:'Nie teraz',gap:'Wiem',rec:'Nie, dzięki',umowa:'Załatwione',rules:'Załatwione',yearpay:'Załatwione',najem:'✓ Zapłacone',pit:'✓ Złożone',pit28:'✓ Złożone',young:'Wiem',close:'Pomiń',short:'Wiem',int:'Pomiń',promo:'Wiem',pit38:'✓ Rozliczone',subs:'Przejrzane',up:'Wiem',trial:'Zostaje',ret:'Zostaje'};
 export function ignoreCheck(key,stay){if(guard())return;S.hraw={...S.hraw,checkIgnore:{...(S.hraw?.checkIgnore||{}),[key]:true}};merge(H,{checkIgnore:{[key]:true}});if(stay)render();else showToday();toast(GHOST[key.split(':')[0]]&&key.split(':')[0]!='rec'?'Gotowe ✓':'Ukryte – nie pokażę tego więcej')}
 /* 📌 a payment that repeats every month – into 📌 Stałe with the form filled in */
 const recList=()=>S.cfg?recurringP(S.cfg,liveOf(S.tx),td(),S.hraw?.checkIgnore):[];

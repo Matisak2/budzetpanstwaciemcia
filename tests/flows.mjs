@@ -231,6 +231,13 @@ await step('Link Apple Pay – kwota i waluta',async()=>{
   const b=await open('#go=add&amount=%E2%82%AC12%2C00&note=Caf%C3%A9%20Paris');
   return b.open&&b.ma===''&&b.fx&&b.fxa==='12,00'&&b.fxc==='EUR'&&b.mn==='Café Paris'||'euro: '+JSON.stringify(b)});
 
+/* 🛍️ „Do zwrotu”: 14 dni od daty zakupu zapisane w wpisie (ret), w Rejestrze widać termin */
+await step('Do zwrotu – termin w wpisie',async()=>{await E(()=>T.add({a:'99,00',sub:T.subs[0],acc:T.acc,date:T.day,note:'robot zwrot'}));
+  await E(()=>document.getElementById('mretBtn').click());await save();
+  return E(()=>{const t=T.find('robot zwrot')[0];if(!t)return 'brak wpisu';
+    const d=new Date(T.day+'T12:00:00');d.setDate(d.getDate()+14);const want=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    return t.ret===want||'ret '+t.ret+' zamiast '+want})});
+
 /* no JS errors on the way; the whole store is still valid for the real SDK (the demo stand-in throws like the SDK) */
 await ctx.close();await browser.close();srv.close();
 console.log(fails.length?`\n❌ Zapis wpisów: ${fails.length} problem(ów) w ${n} scenariuszach.`:`✅ Zapis i usuwanie wpisów działa (${n} scenariuszy).`);

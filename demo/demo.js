@@ -83,6 +83,8 @@
         tx['d'+(++k)]={type:'exp',to:'',note:'',...o,date,who,by:who,deleted:false,ts:new Date(date+'T12:00:00').getTime()+k}};
       FIX.forEach(([id,name,amount,day,s,acc,kind])=>add(day,{type:kind,amount:kind=='inc'?amount+r(-15000,25000):amount,sub:sid[s],acc,fixedId:id,note:name}));
       add(11,{type:'tr',amount:100000,sub:'',acc:'aJ',to:'aS',fixedId:'f8',note:'Na oszczędności'});
+      /* 🛍️ shoes bought online – they can still be returned for 2 more days (przegląd 26.12, punkt 4) */
+      if(mi==0){const dd=Math.max(1,last-12);add(dd,{amount:31999,sub:sid[`Ubrania ${B}`],acc:'aW',note:'Buty – Zalando',ret:iso(new Date(Date.now()+2*864e5))})}
       const slips={};for(const[id,src]of Object.entries(INC)){const day=payDay(ym,id=='iW'),sl=SLIP[id];if(day>last)continue;const date=`${ym}-${pad(day)}`,iid='d'+(k+1),ded=sl.ded.reduce((a,x)=>a+x.a,0);
         add(day,{type:'inc',amount:sl.net+ded,sub:src.sub,acc:src.acc,note:'💼 '+src.name,slip:id,who:src.who});
         for(const x of sl.ded)add(day,{type:'exp',amount:x.a,sub:x.sub,acc:src.acc,note:`potrącenie z pensji – ${src.name}: ${x.n}`,slipOf:iid,who:src.who});

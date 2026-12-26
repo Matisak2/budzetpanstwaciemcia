@@ -84,6 +84,11 @@ export function limitPropP(market,hraw){const L=market?.limits;if(!L?.year||!L.i
    (rates.ok; it runs but every source fails = stopped too), older readings without ok – from their date */
 export function automatStale(market,today){const d=market?.rates?.ok||market?.rates?.date;if(!d)return 0;let n=0;for(let x=addDays(d,1);x<=today;x=addDays(x,1)){const w=new Date(x+'T12:00:00').getDay();if(w&&w<6)n++}return n>=3?dd(d,today):0}
 /* 🧹 tidiness guard: possible duplicates, entries without a position or account, negative current accounts, payslips that do not add up */
+/* 🛍️ purchases that can still be returned (t.ret = the last day, przegląd 26.12, punkt 4): from 2 days before to 3 days after, not fully refunded,
+   not answered („Zostają” = checkIgnore ret:id:date) → {key,t,d,left} */
+export function retP(tx,today,ign={}){const rf={};for(const t of tx)if(t.refundOf&&t.type=='inc'&&!t.deleted)rf[t.refundOf]=(rf[t.refundOf]||0)+t.amount;
+  return tx.filter(t=>t.ret&&t.type=='exp'&&!t.deleted).map(t=>({key:'ret:'+t.id+':'+t.ret,t,d:dd(today,t.ret),left:t.amount-(rf[t.id]||0)}))
+    .filter(r=>r.left>0&&r.d<=2&&r.d>=-3&&!ign[r.key]).sort((a,b)=>a.d-b.d)}
 /* ⏳ fixed payments whose free trial (f.trial) ends in 3 days or ended up to 7 days ago, not answered („Zostaje” = checkIgnore trial:id:date) → {key,f,d} */
 export function trialP(cfg,today,ign={}){return(cfg.fixed||[]).filter(f=>f.trial&&(f.kind||'exp')!='inc').map(f=>({key:'trial:'+f.id+':'+f.trial,f,d:dd(today,f.trial)}))
   .filter(r=>r.d<=3&&r.d>=-7&&!ign[r.key])}
@@ -347,6 +352,10 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
   for(const w of ['Mati','Wercia']){const r=subsReviewP(cfg,hraw,w,today);if(r)out.push({key:r.key,icon:'📋',text:`${w}: przegląd subskrypcji raz w roku – ${r.list.length} ${plu(r.list.length,'subskrypcja','subskrypcje','subskrypcji')}, razem ok. ${zl(r.month*12)} rocznie. Czy wszystkich nadal używacie?`,go:{a:'subs'},label:'Przejrzyj',k:'subs',who:w,quiet:day!=1})}
   /* 💡 a repeating payment / transfer: only to the owner of the account it goes from (a shared account – both) */
   if(checks){for(const r of recurringP(cfg,tx,today,hraw?.checkIgnore))out.push({key:r.key,icon:r.kind=='tr'?'🔁':'📌',text:r.kind=='tr'?`Przelew ${r.name} – ${money(r.amount,cm[r.acc])} co miesiąc od 3 miesięcy. Dodać do stałych przelewów?`:`„${r.name}” – ${money(r.amount,cm[r.acc])} co miesiąc od 3 miesięcy. Dodać do opłat stałych?`,go:{a:'recFix',key:r.key},label:'Dodaj',k:'rec',who:person(ownerOf(accOf(r.acc)))});
+    /* 🛍️ a purchase that can be returned – 2 days before the last day (a notification then and on the day) */
+    for(const r of retP(tx,today,hraw?.checkIgnore)){const t=r.t,nm=t.note||subsMap(cfg)[t.sub]?.name||'Zakup',when=r.d>1?`za ${r.d} dni`:r.d==1?'jutro':r.d==0?'dziś':'';
+      out.push({key:r.key,icon:'🛍️',text:r.d<0?`„${nm}” (${money(r.left,cm[t.acc])}) – termin zwrotu minął ${dmy(t.ret)}. Oddaliście? Wpisz zwrot, gdy pieniądze wrócą.`:`„${nm}” (${money(r.left,cm[t.acc])}) – zwrot możliwy do ${dmy(t.ret)} (${when}). Zostaje czy oddajecie?`,
+        go:{a:'ret',id:t.id},label:'Oddaję – zwrot',k:r.d<=0?'bad':'ret',quiet:r.d!=2&&r.d!=0,who:person(t.who)})}
     /* ⏳ a free trial ends: 2 days before (a notification then and on the day), until a week after – „Rezygnuję” / „Zostaje” */
     for(const r of trialP(cfg,today,hraw?.checkIgnore)){const f=r.f,when=r.d>1?`za ${r.d} dni`:r.d==1?'jutro':r.d==0?'dziś':'się skończył';
       out.push({key:r.key,icon:'⏳',text:`„${f.name}” – darmowy okres ${r.d<0?'skończył się':'kończy się'} ${r.d<0?dmy(f.trial):when+' ('+dmy(f.trial)+')'}, potem ${money(+f.amount||0,cm[f.acc]||'PLN')} co miesiąc. Zostawiacie?`,
