@@ -328,9 +328,15 @@ Każdy punkt = osobny push. Kolejność: 1 → 7 → 5 → 4 → 6 → 10 → 9 
 - [x] 4. 🛍️ Do zwrotu w sklepie: pole `ret` w wpisie (przycisk „🛍️ Do zwrotu” – 14 / 30 dni / do dnia), `retP` w Na dziś od 2 dni przed do 3 dni po (bez zwróconych w całości), „Oddaję – zwrot” (`markRefund`) / „Zostaje”; 🛍️ w Rejestrze; demo „Buty”; Co nowego v86
 - [x] 6. 🐾 Kotki: zdrowie i koszty: „🐾 Weterynarz” w Roczne i terminy (`petRems` – szczepienie 12, odrobaczanie 3, kontrola 12 mies., jako przypomnienia `remM`), karta „🐾 Bailey i Ivo” w Analizie (`petCostP` – miesiąc, rok, średnia, osobno z notatki); Co nowego v87
 - [x] 10. 🗂️ Dokumenty przy opłatach i umowach – zrobione jako 📎: `docsOpen(kind,id)` w `sheet.js` (zdjęcia jak paragony w `receipts` z `doc:'fix:id'/'year:id'`, lista `docs[]` w opłacie / wydatku rocznym, do 6), przycisk „📎 Dokumenty” w edycji (`ask` z `link`), 📎 N na liście; Co nowego v88
-- [x] 9.. ⚡ Liczniki mediów – zrobione: `meterM` w households/main (+ BACKUP_KEYS), `meterStatP`/`meterDueP` w `today.js`, ekran `js/meters.js` (karta 📟 Liczniki w Roczne i terminy: odczyt, historia, prognoza dopłaty/zwrotu), 📟 w Na dziś; Co nowego v89
-- [x] 8.. 📉 Prognoza kont na 12 miesięcy – zrobione: `forecastP` w `today.js` (konta bieżące i subkonta PLN, per osoba, 12 końców miesięcy, najciaśniejszy), karta `forecastH` w nowym `js/forecast.js` na dole 👛 Konta; Co nowego v90
-Z przeglądu 26.12 (do zrobienia przy okazji, bez osobnej zgody nie ruszane): blokada podwójnego „Zapisz”, odsetki „do końca roku” w grudniu, jedna karta „Na dziś” na wydatek roczny, napisy w Analizie, NEWS/HELP w `help.js` w opisach dla Claude, sprawdzić 🔸 październik (onceMig) i usunąć kod migracji.
+- [x] 9. ⚡ Liczniki mediów – zrobione: `meterM` w households/main (+ BACKUP_KEYS), `meterStatP`/`meterDueP` w `today.js`, ekran `js/meters.js` (karta 📟 Liczniki w Roczne i terminy: odczyt, historia, prognoza dopłaty/zwrotu), 📟 w Na dziś; Co nowego v89
+- [x] 8. 📉 Prognoza kont na 12 miesięcy – zrobione: `forecastP` w `today.js` (konta bieżące i subkonta PLN, per osoba, 12 końców miesięcy, najciaśniejszy), karta `forecastH` w nowym `js/forecast.js` na dole 👛 Konta; Co nowego v90
+Z przeglądu 26.12 – poprawki (Mati: „Do dzieła”, Co nowego v91):
+- [x] blokada podwójnego „Zapisz” (`saveTx` – jeden zapis naraz; test w `flows.mjs`)
+- [x] odsetki „do końca roku” w grudniu (bieżący miesiąc liczy się, dopóki nie ma wpisanych odsetek)
+- [x] jedna karta „Na dziś” na wydatek roczny (brak na subkoncie dopisany do 📅, „Załatwione” chowa oba)
+- [x] napisy w Analizie: Przepływ pieniędzy (odstęp 14), Mati ↔ Wercia (kwota bez ucinania), Co się zmieniło i Kategorie przez 12 miesięcy (dwie linie), oś Majątku
+- [x] `CLAUDE.md`: `NEWS` jest w `help.js`
+- [ ] 🔸 październik (onceMig): Mati sprawdza w Rejestrze, czy duże zakupy z października mają 🔸 – dopiero potem usunąć kod migracji
 
 ## Otwarte sprawy (z audytu 2 i przeglądu 13.12)
 - **Decyzje Matiego:** transze przy pustym portfelu (W16); czy ktoś ma JDG / zlecenie / dzieło (jeśli nie – schować za „Inny rodzaj umowy”); kaskada nadwyżek tylko w zamknięciu miesiąca?; czy widżet „Dodaj wydatek” otwiera okienko na telefonie?

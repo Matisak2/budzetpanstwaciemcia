@@ -324,8 +324,12 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
   for(const a of cfg.accs.filter(a=>NEG_GRPS.includes(a.grp)&&!a.archived)){const b=balance(cfg,tx,a.id,addDays(today,1)),key='neg:'+a.id+':'+ym;if(b>=0||hraw?.checkIgnore?.[key])continue;
     out.push({key,icon:'🔴',text:`Ujemne saldo: ${a.name} ${money(b,a.cur)}. Coś nie wpisane, przelew z innego konta albo wyrównanie z bankiem?`,go:{a:'acc'},label:'Zobacz',k:'bad',n:-1,who:person(ownerOf(a))})}
   /* ⚠️ a fixed payment the account will not cover – a phone notification on the first day of the problem and the day before the payment */
+  const yMiss={};
   {const yd=addDays(today,-1),before=new Set(shortP(cfg,tx.filter(t=>t.date<today),yd,hraw?.yearAcc).map(x=>x.acc+':'+x.fid+':'+x.date.slice(0,7)));
     for(const x of shortP(cfg,tx,today,hraw?.yearAcc)){const a=accOf(x.acc),f=(cfg.fixed||[]).find(f=>f.id==x.fid),n=dd(today,x.date),key='short:'+x.acc+':'+x.fid+':'+x.date.slice(0,7);if(hraw?.checkIgnore?.[key])continue;
+      /* a yearly expense with its own 📅 card („do zapłaty”) – one card: the shortage goes there; „Załatwione” hides both (przegląd 26.12: 2–3 cards for one expense) */
+      if(String(x.fid).startsWith('y:')){const it=(cfg.years||[]).find(y=>'y:'+y.id==x.fid),p=it&&yearPayP(it,tx,today);
+        if(p){if(!hraw?.checkIgnore?.['yearpay:'+it.id+':'+p.m])yMiss[it.id]=x;continue}}
       out.push({key,icon:'⚠️',text:`${a.name}: ${money(x.bal,cm[x.acc])}, a ${n<=0?'dziś':n==1?'jutro':dmy(x.date)} „${x.name}” ${money(x.amount,cm[x.acc])} – zabraknie ${money(x.miss,cm[x.acc])}. Przelej wcześniej na to konto.`,go:{a:'tr',to:x.acc,amount:x.miss},label:'Przelej',k:n<=1?'bad':'short',n,who:person(ownerOf(a))||(f?person(fixedWho(cfg,f)):null),quiet:!(n==1||!before.has(x.acc+':'+x.fid+':'+x.date.slice(0,7)))})}}
   const live=new Set(tx.map(t=>t.id));
   /* the pay day learned from the payslips (payDateP), the typed day only without history; paid on the 31st → in a shorter month the last day */
@@ -379,7 +383,8 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
   if(mo==1)for(const w of ['Mati','Wercia']){const p=pitSummaryP(cfg,tx,String(+y-1),w,hraw);if(p.n||p.ikze.length)add('🧾',`${w}: zestawienie ulg do PIT za ${+y-1} jest gotowe.`,{a:'pit',y:String(+y-1)},'Pokaż','',w,{later:true})}
   /* 📅 a yearly expense to pay: about 14 days before its date, also when the envelope is full; „Załatwione” = paid some other way */
   for(const it of cfg.years||[]){const p=yearPayP(it,tx,today);if(!p)continue;const key='yearpay:'+it.id+':'+p.m;if(hraw?.checkIgnore?.[key])continue;const fill=ys?.list.find(x=>x.it.id==it.id)?.fill;
-    out.push({key,icon:'📅',text:`${it.name} – ${zl(it.amount)} ${p.n<0?'po terminie ('+dmy(p.due)+')':p.n?'do zapłaty za '+p.n+' '+plu(p.n,'dzień','dni','dni')+' ('+dmy(p.due)+')':'do zapłaty dziś'}${fill!=null&&fill<it.amount?` · w kopercie ${zl(fill)}`:''}.`,go:{a:'year'},label:'Zapłać',k:p.n<0?'bad':'year',n:p.n,later:p.n>7,who:person(it.who),quiet:!(p.n==14||p.n==3||p.n==0||p.n==-1)})}
+    out.push({key,icon:'📅',text:`${it.name} – ${zl(it.amount)} ${p.n<0?'po terminie ('+dmy(p.due)+')':p.n?'do zapłaty za '+p.n+' '+plu(p.n,'dzień','dni','dni')+' ('+dmy(p.due)+')':'do zapłaty dziś'}${fill!=null&&fill<it.amount?` · w kopercie ${zl(fill)}`:''}${yMiss[it.id]?` – na subkoncie zabraknie ${zl(yMiss[it.id].miss)}, przelej wcześniej`:''}.`,
+      go:yMiss[it.id]?{a:'tr',to:yMiss[it.id].acc,amount:yMiss[it.id].miss}:{a:'year'},label:yMiss[it.id]?'Przelej':'Zapłać',k:p.n<0?'bad':'year',n:p.n,later:p.n>7,who:person(it.who),quiet:!(p.n==14||p.n==3||p.n==0||p.n==-1)})}
   /* 💰 interest of an account: on the last day of its period and 10 days after – the estimate ready to book; 🎁 a promotion ends in 14 days; 🧾 interest without the bank's tax → PIT-38 */
   for(const a of cfg.accs){const I=intOf(a);if(!I||a.archived)continue;const P=intPeriod(I,ym),Pp=intPeriod(I,addMonths(P.from.slice(0,7),-1)),Q=today>=P.to?P:dd(Pp.to,today)<=10?Pp:null;
     if(Q&&!tx.some(t=>t.intP===Q.key&&t.acc===a.id)){const key='int:'+a.id+':'+Q.key;if(!hraw?.checkIgnore?.[key]){const c=intCalc(cfg,tx,a,Q.from,Q.to,balance);

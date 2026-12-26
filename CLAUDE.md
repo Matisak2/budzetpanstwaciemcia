@@ -17,7 +17,7 @@ Adres: https://matisak2.github.io/budzetpanstwaciemcia/
 Mati często pracuje z Claude w kilku oknach (sesjach) naraz – każda ma własną kopię repozytorium, a wszystkie wysyłają na ten sam `main`.
 - **Na początku każdego zadania** `git pull origin main` i przeczytaj `git log -5`, żeby wiedzieć, co zrobiły inne okna (nie poprawiaj drugi raz tego samego).
 - **Przed każdym push** znowu `git pull --no-rebase origin main` (inne okno albo automat mogły coś wysłać). Nigdy `push --force` ani `reset --hard` na `main`.
-- **Konflikty łącz ręcznie, nic nie nadpisuj**: zachowaj zmiany obu okien. Przy `CACHE` w `sw.js` weź numer o 1 wyższy niż najwyższy z obu stron; przy `NEWS` w `guide.js` – kolejny wolny numer `v` (wpisy innych okien zostają); przy `HELP`, `CLAUDE.md`, `PLAN.md` – dopisz obie wersje. Po scaleniu uruchom testy jeszcze raz.
+- **Konflikty łącz ręcznie, nic nie nadpisuj**: zachowaj zmiany obu okien. Przy `CACHE` w `sw.js` weź numer o 1 wyższy niż najwyższy z obu stron; przy `NEWS` w `help.js` – kolejny wolny numer `v` (wpisy innych okien zostają), a `NEWS_V` w `guide.js` = najwyższy z nich; przy `HELP`, `CLAUDE.md`, `PLAN.md` – dopisz obie wersje. Po scaleniu uruchom testy jeszcze raz.
 - Po scaleniu napisz Matiemu krótko, że weszły zmiany z innego okna i że nic nie zginęło.
 - Commity opisuj tak, żeby inne okno z `git log` zrozumiało, co już jest zrobione.
 - Gdy zadanie dotyka tych samych miejsc co praca innego okna (najczęściej `style.css` i `js/app.js`), uprzedź Matiego i zaproponuj kolejność. Zasada dla Matiego: dawać oknom różne tematy, zaczynać w drugim oknie, gdy pierwsze napisze, że wysłało zmiany, i mówić oknu, co zrobiło inne.

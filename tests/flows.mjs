@@ -232,6 +232,10 @@ await step('Link Apple Pay – kwota i waluta',async()=>{
   return b.open&&b.ma===''&&b.fx&&b.fxa==='12,00'&&b.fxc==='EUR'&&b.mn==='Café Paris'||'euro: '+JSON.stringify(b)});
 
 /* 🛍️ „Do zwrotu”: 14 dni od daty zakupu zapisane w wpisie (ret), w Rejestrze widać termin */
+/* 🔒 dwa stuknięcia „Zapisz” w tej samej chwili = jeden wpis (wcześniej powstawały dwa) */
+await step('Podwójne „Zapisz” – jeden wpis',async()=>{await E(()=>T.add({a:'43,21',sub:T.subs[1],acc:T.acc,date:T.day,note:'robot podwojny'}));
+  await E(()=>{const b=document.getElementById('shSave');b.click();b.click()});await wait(500);
+  return E(()=>{const n=T.find('robot podwojny').length;return n===1||'wpisów: '+n})});
 await step('Do zwrotu – termin w wpisie',async()=>{await E(()=>T.add({a:'99,00',sub:T.subs[0],acc:T.acc,date:T.day,note:'robot zwrot'}));
   await E(()=>document.getElementById('mretBtn').click());await save();
   return E(()=>{const t=T.find('robot zwrot')[0];if(!t)return 'brak wpisu';

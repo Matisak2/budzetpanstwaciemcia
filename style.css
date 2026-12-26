@@ -236,7 +236,7 @@ main{max-width:760px;margin:0 auto;padding-block:12px;display:flex;flex-directio
 .note.bad{background:#fff1f2;border-color:#fecdd3}
 .chg{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px}
 .chg>div{display:flex;flex-direction:column;gap:5px;min-width:0}
-.chg .r1 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chg .r1 span{min-width:0;overflow-wrap:anywhere} /* a long category goes to a second line instead of „ZDROWIE I UR…” (przegląd 26.12) */
 .facts{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
 .tw{overflow-x:auto}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -568,7 +568,7 @@ details.info .mini{background:var(--surface-2);border-radius:12px;padding:8px 10
 .msk .kot{width:84px;height:auto;flex:none}
 .vs{display:flex;flex-direction:column;gap:2px;margin-top:6px}
 .cgrid{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:4px 8px;align-items:center}
-.cgl{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cgl{font-size:12.5px;font-weight:700;overflow-wrap:anywhere;line-height:1.2} /* a long category in two lines, not cut (przegląd 26.12) */
 .cgr{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
 .cgr i{display:block;height:16px;border-radius:4px}
 .cgm span{font-size:10px;text-align:center;color:var(--muted)}
@@ -791,3 +791,5 @@ details.more[open]>summary::after{bottom:0} /* rozwinięte: pole stuknięcia nie
 .fcls{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .fcl .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .fcw{color:#b45309}
+/* Mati ↔ Wercia: a 5-digit amount in a third of a small phone – smaller and wrapped, never cut (przegląd 26.12) */
+.kpi .pkv{white-space:normal;overflow:visible;text-overflow:clip;font-size:clamp(15px,4.6vw,20px)}.kpi .pkv small{font-size:.75em;white-space:nowrap}

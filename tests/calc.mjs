@@ -1134,6 +1134,15 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   eq('Licznik – przypomnienie o odczycie',meterDueP(M,'2026-08-03').map(x=>x.id),['a']);
   eq('Licznik – odczyt w tym miesiącu chowa',meterDueP({a:{...m,r:{...m.r,'2026-08-02':1640}}},'2026-08-03'),[]);
   eq('Licznik – „Nie teraz” chowa do końca miesiąca',meterDueP(M,'2026-08-25',{'meter:a:2026-08':true}).map(x=>x.id),['b'])}
+/* ---------- 📅 jeden wydatek roczny = jedna karta w Na dziś (przegląd 26.12) ---------- */
+{const cfg={accs:[{id:'aY',name:'Subkonto – wydatki roczne',grp:'sub',owner:'Wspólne',open:90000}],cats:[],fixed:[],incs:[],projs:[],
+    years:[{id:'y4',name:'Prezenty',amount:120000,month:12,day:10,every:12,sub:'x'}]};
+  const D={cfg,tx:[],slips:{},hold:{},debts:{},market:{},backup:{at:new Date('2027-12-03T12:00:00').getTime()},hraw:{yearAcc:'aY'}};
+  // 3.12: do zapłaty za 7 dni 1200 zł, na subkoncie 900 zł → jedna karta 📅 z brakiem 300 zł i przyciskiem „Przelej”
+  const L=todayItems(D,{today:'2027-12-03',checks:false}).filter(x=>x.text.includes('Prezenty'));
+  eq('Wydatek roczny – jedna karta z brakiem',L.map(x=>[x.icon,x.label,x.go.a,x.go.amount,/zabraknie 300,00/.test(x.text)]),[['📅','Przelej','tr',30000,true]]);
+  const L2=todayItems({...D,hraw:{yearAcc:'aY',checkIgnore:{'yearpay:y4:2027-12':true}}},{today:'2027-12-03',checks:false}).filter(x=>x.text.includes('Prezenty'));
+  eq('Wydatek roczny – „Załatwione” chowa też brak na subkoncie',L2.map(x=>x.icon),[])}
 /* ---------- 🔮 prognoza kont na 12 miesięcy ---------- */
 {const cfg={accs:[{id:'a1',name:'Konto Mati',grp:'cur',owner:'Mati',open:100000},{id:'s1',name:'Oszczędności Mati',grp:'sav',owner:'Mati',open:0}],projs:[],
     incs:[{id:'p1',name:'Szpital',who:'Mati',acc:'a1',day:10}],years:[{id:'y1',name:'OC',amount:120000,month:3,every:12}],

@@ -36,7 +36,8 @@ export function lineSvg(labels,values,color,{h=170}={}){
   const line=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');
   const area=P.length>1?`<path d="${line}L${P.at(-1)[0].toFixed(1)},${Y(Math.max(lo,0))}L${P[0][0].toFixed(1)},${Y(Math.max(lo,0))}Z" fill="${color}" opacity=".12"/>`:'';
   let m='',hit='',lb='';const cw=(W-PL-PR)/Math.max(1,n-1);
-  pts.forEach((p,i)=>{if(i%2==0||n<=6)lb+=`<text x="${PL+(n==1?0.5:i/(n-1))*(W-PL-PR)}" y="${h-6}" text-anchor="middle" class="ax">${esc(labels[i])}</text>`;
+  /* the first month label starts at the axis (centred it sat under the „0”, przegląd 26.12), the last one ends at the edge */
+  pts.forEach((p,i)=>{if(i%2==0||n<=6)lb+=`<text x="${PL+(n==1?0.5:i/(n-1))*(W-PL-PR)}" y="${h-6}" text-anchor="${n>1&&i==0?'start':n>1&&i==n-1?'end':'middle'}" class="ax">${esc(labels[i])}</text>`;
     if(!p)return;const y=Y(p[1]);m+=`<circle cx="${p[0].toFixed(1)}" cy="${y.toFixed(1)}" r="${i==lastI?4.5:3}" fill="${color}" stroke="#fff" stroke-width="2"/>`;
     hit+=`<rect x="${(p[0]-cw/2).toFixed(1)}" y="${PT}" width="${cw.toFixed(1)}" height="${ch}" fill="transparent" class="hit" data-tip="${esc(labels[i]+': '+zl(p[1]))}"/>`});
   return`<svg viewBox="0 0 ${W} ${h}" class="bars" role="img">${g}${area}<path d="${line}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>${m}${lb}${hit}</svg>`}
@@ -67,9 +68,9 @@ export function sankeySvg(left,right,{h=260}={}){const W=340,NW=10,GAP=6,tot=Mat
   const lOff=Ls.map(n=>n.y),rOff=Rs.map(n=>n.y);
   Ls.forEach((l,i)=>Rs.forEach((r,j)=>{const f=l.v*r.v/totR;if(f<=0)return;const hl=f/l.v*l.h,hr=f/r.v*r.h,ya=lOff[i],yb=rOff[j];lOff[i]+=hl;rOff[j]+=hr;
     flows+=`<path d="M${x0},${ya.toFixed(1)}C${(x0+x1)/2},${ya.toFixed(1)} ${(x0+x1)/2},${yb.toFixed(1)} ${x1},${yb.toFixed(1)}L${x1},${(yb+hr).toFixed(1)}C${(x0+x1)/2},${(yb+hr).toFixed(1)} ${(x0+x1)/2},${(ya+hl).toFixed(1)} ${x0},${(ya+hl).toFixed(1)}Z" fill="${r.c}" opacity=".38" class="hit" data-tip="${esc(l.l+' → '+r.l+': '+zl(Math.round(f)))}"/>`}));
-  /* labels of small neighbouring nodes are spread apart (at least 12 px), so they never overlap */
-  const spread=N=>{const y=N.map(n=>n.y+n.h/2+4);for(let i=1;i<y.length;i++)y[i]=Math.max(y[i],y[i-1]+12);
-    const n=y.length-1;if(n>=0&&y[n]>h-2){y[n]=h-2;for(let i=n-1;i>=0;i--)y[i]=Math.min(y[i],y[i+1]-12)}return y};
+  /* labels of small neighbouring nodes are spread apart (at least 14 px – 12 was less than a line of capitals, przegląd 26.12), so they never overlap */
+  const spread=N=>{const y=N.map(n=>n.y+n.h/2+4);for(let i=1;i<y.length;i++)y[i]=Math.max(y[i],y[i-1]+14);
+    const n=y.length-1;if(n>=0&&y[n]>h-2){y[n]=h-2;for(let i=n-1;i>=0;i--)y[i]=Math.min(y[i],y[i+1]-14)}return y};
   const lab=(n,x,y,anchor)=>`<text x="${x}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="ax" style="font-size:10.5px">${esc(n.l.length>14?n.l.slice(0,13)+'…':n.l)}</text>`;
   const yl=spread(Ls),yr=spread(Rs);
   Ls.forEach((n,i)=>{nodes+=`<rect x="${x0-NW}" y="${n.y.toFixed(1)}" width="${NW}" height="${n.h.toFixed(1)}" rx="3" fill="${n.c}" data-tip="${esc(n.l+': '+zl(n.v))}" class="hit"/>`+lab(n,x0-NW-4,yl[i],'end')});

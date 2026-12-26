@@ -180,7 +180,7 @@ function phCommit(txId,ym,keep,del){const nw=keep.filter(p=>p.isNew);if(!nw.leng
   nw.forEach(p=>{phCache.set(p.id,{data:p.data,size:p.size});w(setDoc(doc(RCPT(),p.id),{tx:txId,ym,data:p.data,size:p.size,w:p.w,h:p.h,at:Date.now(),by:S.who}))});
   del.forEach(p=>{phCache.delete(p.id);w(deleteDoc(doc(RCPT(),p.id)))});
   const db=nw.reduce((a,p)=>a+p.size,0)-del.reduce((a,p)=>a+(p.size||0),0);merge(RMETA(),{bytes:increment(db),n:increment(nw.length-del.length)})}
-export function openTx(id,pre){if(guard())return;
+export function openTx(id,pre){if(guard())return;SAVING=0;
   const t=id?liveById(id):null;
   if(t&&(t.type=='lend'||t.lendOf||t.debtIn)){ask({title:t.note,text:`${accN(t.acc)}: ${am(t.amount,t.acc)} (${t.date.split('-').reverse().join('.')})\nTen wpis należy do ${t.debtIn?'zobowiązania':'należności'} w 👛 Konta.`,ok:'Pokaż',cancel:'Zamknij',alt:'Usuń wpis'}).then(r=>{if(r=='alt')delTx(id);else if(r){S.tab='acc';S.accView=t.debtIn?'owe':'lent';render()}});return}
   if(t&&t.payoff){const d=S.debts[t.debt],it=liveOf(S.tx).find(x=>x.payOf===t.id);ask({title:t.note,text:`${accN(t.acc)}: ${am(t.amount,t.acc)} (${t.date.split('-').reverse().join('.')})${it?`\n💸 odsetki i opłaty: ${am(it.amount,it.acc)} – są w Budżecie`:''}\nSpłata ${d?'„'+d.name+'” ':''}nie liczy się w Budżecie. Usunięcie przywróci dług${it?' i usunie odsetki':''}.`,ok:'Pokaż',cancel:'Zamknij',alt:'Usuń wpis'}).then(r=>{if(r=='alt')delTx(id);else if(r){S.tab='acc';S.accView='owe';render()}});return}
@@ -237,7 +237,12 @@ async function otherAccOk(acc){const a=S.cfg.accs.find(x=>x.id==acc),o=a&&ownerO
   const [who,t]=OTHER[Math.floor(Date.now()/1000)%OTHER.length],gen=o=='Wercia'?'Werci':'Matiego';
   const r=await ask({title:who+': to konto '+gen+'!',text:t.replace(/\{og\}/g,gen).replace(/\{ob\}/g,o=='Wercia'?'Wercię':'Matiego').replace(/\{o\}/g,`„${a.name}” (${gen})`),ok:'Tak, wiem, co robię',cancel:'Zmień konto'});
   if(!r)return false;ls.set('mw_oth',JSON.stringify({d:today,a:[...(m.d==today?m.a||[]:[]),acc]}));return true}
-export async function saveTx(next){if(guard())return;
+/* 🔒 one save at a time (przegląd 26.12): two quick taps on „Zapisz” in the same instant made two entries – a second tap while the first
+   is still running is dropped. At most 1,5 s: a question closed without an answer (another dialog over it) never ends its save, and the lock
+   must not stay on for good; after that the question covers „Zapisz” anyway. A newly opened sheet (openTx) starts unlocked. */
+let SAVING=0;
+export async function saveTx(next){if(SAVING&&Date.now()-SAVING<1500)return;const me=SAVING=Date.now();try{await saveTx0(next)}finally{if(SAVING===me)SAVING=0}}
+async function saveTx0(next){if(guard())return;
   const keep={acc:$('mc').value,date:$('md').value,who:$('mw').value,type:S.etype};
   const type=S.etype,amount=calcAmt($('ma').value),date=$('md').value;
   if(amount<=0)return toast('Podaj kwotę większą od zera','bad');

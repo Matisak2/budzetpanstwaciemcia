@@ -2,6 +2,10 @@
    slides after an update (import('./help.js')). NEWS_V in guide.js = NEWS[0].v. Plain data, no imports. */
 /* what changed – shown once per phone after an update; the newest entry first */
 export const NEWS=[
+  {v:91,title:'Poprawki po przeglądzie 🔧',scene:'calc',items:['🔒 Dwa szybkie stuknięcia „Zapisz” dają już jeden wpis, nie dwa.',
+    '💰 Odsetki „do końca roku” w grudniu liczą też sam grudzień (wcześniej pokazywały tylko to, co już wpisane).',
+    '📅 Wydatek roczny ma w 🔔 Na dziś jedną kartę – jeśli na subkoncie zabraknie pieniędzy, jest to napisane na tej samej karcie z przyciskiem „Przelej”.',
+    '📈 Analiza: napisy w „Przepływie pieniędzy” już na siebie nie nachodzą, a kwoty i długie nazwy kategorii nie są ucinane.']},
   {v:90,title:'🔮 Prognoza kont na 12 miesięcy',scene:'calc',items:['🔮 W 💰 Majątek → 👛 Konta, pod listą kont: ile będzie na kontach bieżących i subkontach na koniec każdego z 12 najbliższych miesięcy – osobno Mati, Wercia i Wspólne.',
     'Liczę z pensji, opłat i przelewów stałych (do końca umów), rat, wydatków rocznych w ich miesiącach i średnich wydatków z 3 miesięcy – bez 🔸 jednorazowych zakupów.',
     'Pod wykresem widać najciaśniejszy miesiąc; gdyby miało zabraknąć, ostrzegę.']},
