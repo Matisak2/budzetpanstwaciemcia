@@ -36,7 +36,7 @@ export function balDrop(cfg,tx,add){const ids=new Set(add.map(t=>t.id)),old=tx.f
   return null}
 /* whose an account is: Mati / Wercia / Wspólne (older accounts without owner – by the name) */
 /* whose a fixed payment / income / transfer is: „Dotyczy” set by hand (f.who), otherwise the owner of its account */
-export const fixedWho=(cfg,f)=>f.who||ownerOf(cfg.accs.find(a=>a.id===f.acc));
+export const fixedWho=(cfg,f)=>f.goal?'Wspólne':f.who||ownerOf(cfg.accs.find(a=>a.id===f.acc));
 /* 👥 does a person see it on their phone: things of the other person stay hidden (shared ones and unknown – everybody) */
 export const seenBy=(w,who)=>!who||(w!='Mati'&&w!='Wercia')||w==who;
 export const ownerOf=a=>a?.owner||(/wercia|weronika/i.test(a?.name||'')?'Wercia':/mati/i.test(a?.name||'')?'Mati':'Wspólne');
@@ -121,6 +121,30 @@ export const yearSubs=cfg=>new Set((cfg.years||[]).map(it=>it.sub).filter(Boolea
 const nn=s=>String(s||'').toLowerCase().replace(/\d+/g,' ').replace(/[^\p{L} ]+/gu,' ').replace(/\s+/g,' ').trim();
 const near=(a,b,p)=>Math.abs(a-b)<=b*p;
 const fixLike=(f,t)=>(f.sub&&f.sub==t.sub&&(f.vary||near(t.amount,+f.amount||0,.15)))||(nn(f.name).length>=3&&nn(t.note).includes(nn(f.name))&&near(t.amount,+f.amount||0,.5));
+/* 👥 a shared goal of transfers („Na konto wspólne – 4 000 zł, kto ile wpłaci”): fixedM {kind:'tr', goal:true, amount = both together, to,
+   accs:{Mati,Wercia} (the usual source accounts), ids:[…] = the old fixed transfers joined into it – their entries still count}.
+   It is ticked only when the linked transfers of the month cover the whole amount. */
+export const goalIds=f=>[f.id,...(f.ids||[])];
+export const goalOfTx=(cfg,t)=>(t?.fixedId&&(cfg.fixed||[]).find(f=>f.goal&&goalIds(f).includes(t.fixedId)))||null;
+/* fixed items joined into a goal, but still in the database (an old backup, the other phone offline) – not counted a second time */
+export function dropJoined(fixed){const gone=new Set(fixed.filter(f=>f.goal).flatMap(f=>f.ids||[]));return gone.size?fixed.filter(f=>!gone.has(f.id)):fixed}
+export function goalStat(cfg,tx,f,ym){const ids=goalIds(f),by={Mati:0,Wercia:0,'Wspólne':0};
+  const L=inPeriod(tx,ym).filter(t=>!t.deleted&&t.type=='tr'&&ids.includes(t.fixedId)).sort((a,b)=>a.date.localeCompare(b.date));
+  for(const t of L){const o=ownerOf(cfg.accs.find(a=>a.id===t.acc)),p=o!='Wspólne'?o:by[t.who]!=null?t.who:o;by[p]+=t.amount2??t.amount}
+  const sum=by.Mati+by.Wercia+by['Wspólne'],amount=+f.amount||0;
+  return{L,by,sum,amount,miss:Math.max(0,amount-sum),over:Math.max(0,sum-amount),done:sum>=amount}}
+/* what is still to come of a goal, as ordinary transfers from each person's account: up to the half of each, together exactly what is missing */
+export function goalParts(cfg,tx,f,ym){const s=goalStat(cfg,tx,f,ym);if(!s.miss)return[];
+  const h=Math.floor(s.amount/2),a=Math.max(0,h-s.by.Mati),b=Math.max(0,s.amount-h-s.by.Wercia),m=a+b?Math.round(s.miss*a/(a+b)):s.miss;
+  return[['Mati',m],['Wercia',s.miss-m]].filter(x=>x[1]>0).map(([p,v])=>({...f,goal:false,id:f.id+'~'+p,amount:v,acc:f.accs?.[p]||f.acc,who:p}))}
+/* the fixed list of a month with goals changed into those parts – for forecasts and warnings */
+export const splitGoals=(cfg,tx,ym)=>(cfg.fixed||[]).flatMap(f=>f.goal?goalParts(cfg,tx,f,ym):[f]);
+/* two fixed transfers to the same shared account, one from Mati and one from Wercia → can become one goal */
+export function goalPairsP(cfg){const by={},acc=id=>cfg.accs.find(a=>a.id===id),pln=a=>a&&!a.archived&&(a.cur||'PLN')=='PLN';
+  for(const f of cfg.fixed||[])if(f.kind=='tr'&&!f.goal&&!f.saveFor&&+f.amount>0&&pln(acc(f.acc))&&pln(acc(f.to)))(by[f.to]=by[f.to]||[]).push(f);
+  return Object.entries(by).flatMap(([to,L])=>{const of=p=>L.filter(f=>ownerOf(acc(f.acc))==p),M=of('Mati'),W=of('Wercia');
+    if(ownerOf(acc(to))!='Wspólne'||M.length!=1||W.length!=1||(cfg.fixed||[]).some(f=>f.goal&&f.to===to))return[];
+    return[{to,Mati:M[0],Wercia:W[0],amount:+M[0].amount+ +W[0].amount,day:Math.max(+M[0].day||1,+W[0].day||1)}]})}
 const fixedPaidIn=(tx,id,ym)=>inPeriod(tx,ym).some(x=>x.fixedId===id&&!x.deleted);
 /* a new typed expense (not saved yet) → the unpaid fixed payment of its month it probably is */
 export function fixedMatch(cfg,tx,t){if(t.type!='exp'||!isDate(t.date))return null;const ym=t.date.slice(0,7);
@@ -153,7 +177,8 @@ export const fixedDate=(f,ym)=>ym+'-'+p2(Math.min(Math.max(1,+f.day||1),daysIn(y
 export const onTrial=(f,d)=>!!f.trial&&f.kind!='inc'&&d<=f.trial;
 export function dueAlerts(fixed,tx,today){const out=[],tom=addDays(today,1);
   const paid=(f,ym)=>tx.some(t=>t.fixedId===f.id&&t.date.startsWith(ym));
-  for(const f of fixed){const ym=today.slice(0,7),due=fixedDate(f,ym),tom2=fixedDate(f,tom.slice(0,7));
+  for(const f of fixed){if(f.goal)continue; /* 👥 own reminders – goalDueP */
+    const ym=today.slice(0,7),due=fixedDate(f,ym),tom2=fixedDate(f,tom.slice(0,7));
     /* ⏳ a free trial: nothing to pay up to its last day */
     if(f.trial&&f.kind!='inc'&&tom2<=f.trial)continue;
     if(f.kind=='inc'){if(!paid(f,ym)&&due<today)out.push({f,when:'inc',due});continue}
@@ -356,7 +381,7 @@ function budMonth(cfg,{plans,tx,hraw},ym,today,start0,o){const yAcc=hraw?.yearAc
     if(P)add(P,'out',Q?'to:'+Q:sv?'save':'tro',Q?'🔁 '+(Q=='Wspólne'?'Na wspólne':'Dla: '+Q):sv?(to==yAcc?'🐷 Odłożone (też na 📅 roczne)':'🐷 Odłożone'):'🔁 Inne przelewy',v,est,d);
     if(Q)add(Q,'inc',P?'from:'+P:'fromx',P?'🔁 '+(P=='Wspólne'?'Ze wspólnego':'Od: '+P):'🔁 Z oszczędności / innych kont',v,est,d)};
   if(!live)for(const t of M)if(t.type=='tr')trf(t.acc,t.to,t.amount,'',t.date);
-  for(const f of fx.filter(f=>f.kind=='tr'))if(!M.some(t=>t.fixedId===f.id))trf(f.acc,f.to,+f.amount||0,'stały, jeszcze nie było',fixedDate(f,ym));
+  for(const f of splitGoals(cfg,tx,ym).filter(f=>f.kind=='tr'))if(!M.some(t=>t.fixedId===f.id))trf(f.acc,f.to,+f.amount||0,'stały, jeszcze nie było',fixedDate(f,ym));
   /* out: fixed payments not ticked yet, by their account */
   const fixBy={};for(const f of fx.filter(f=>(f.kind||'exp')=='exp')){const v=+f.amount||0;if(f.sub)fixBy[f.sub]=(fixBy[f.sub]||0)+v;const p=pool(f.acc);
     if(p&&!(live&&M.some(t=>t.fixedId===f.id))&&!onTrial(f,fixedDate(f,ym)))add(p,'out','fix','📌 Opłaty stałe',v,live?'jeszcze nie odhaczone':'',fixedDate(f,ym))}

@@ -5,7 +5,7 @@ import {PAL,C_EXP,barsSvg,chartBox,hbarsH} from './charts.js';
 import {OWN} from './data.js';
 import {addM,limitOf,paidInYear,wrapOf} from './inv.js';
 import {closeWinP,debtStateP,envFillP,nextCloseP,rataP,remStateP,salaryTxP,saveSplitP,savedP} from './today.js';
-import {forOpenP,avgActuals,carStats,balance,balDrop,cleanCat,fixedDate,liveOf,status,subsMap,planOf,yearSubs,ownerOf,CASC_BUF} from './logic.js';
+import {forOpenP,avgActuals,carStats,balance,balDrop,cleanCat,fixedDate,liveOf,status,subsMap,planOf,yearSubs,ownerOf,CASC_BUF,splitGoals} from './logic.js';
 import {$,MN,addDays,addMonths,esc,f2,isDate,ls,pnum,rid,td,zl,zl0,plu} from './util.js';
 import {S,CUR,toast,ask,isP,accOpts,subOpts,H,DEBTS,PLC,w,merge,strip,posOf,putTx,putTxs,guard,infoH,negStop,am,accCur,accWho} from './core.js';
 import {calcAmt} from './sheet.js';
@@ -290,7 +290,7 @@ function cascWin(o,tx,today){const W=(o=='Wspólne'?['Mati','Wercia']:[o]).map(p
   if(W.length)return{win:W[0]};const nx=(o=='Wspólne'?['Mati','Wercia']:[o]).map(p=>nextCloseP(S.cfg,tx,p,today)).filter(Boolean).sort()[0]||null;return{next:nx}}
 function cascSurplus(a,win,buf,tx,today){const tom=addDays(today,1),pm=win.pay.slice(0,7);
   /* unpaid fixed payments due up to the pay day – also from the end of the month before (a pay on the 1st: the bill of the 28th is still to pay) */
-  const from=addDays(win.pay,-31),unpaid=[addMonths(pm,-1),pm].reduce((x,m)=>x+(S.cfg.fixed||[]).filter(f=>{const d=fixedDate(f,m);return(f.kind||'exp')!='inc'&&f.acc==a.id&&d>=from&&d<=win.pay&&!fixedPaid(f.id,m)}).reduce((y,f)=>y+f.amount,0),0);
+  const from=addDays(win.pay,-31),unpaid=[addMonths(pm,-1),pm].reduce((x,m)=>x+splitGoals(S.cfg,tx,m).filter(f=>{const d=fixedDate(f,m);return(f.kind||'exp')!='inc'&&f.acc==a.id&&d>=from&&d<=win.pay&&!fixedPaid(f.id,m)}).reduce((y,f)=>y+f.amount,0),0);
   const fresh=tx.filter(t=>t.date<=today&&((t.acc===a.id&&t.date>=addDays(win.pay,-7)&&salaryTxP(S.cfg,t))||(t.type=='tr'&&t.to===a.id&&t.date>=win.start))).reduce((x,t)=>x+(t.type=='tr'?t.amount2??t.amount:t.amount),0);
   return{sur:balance(S.cfg,tx,a.id,tom)-buf-unpaid-fresh,u:unpaid,fresh}}
 export function cascadeH(o){const cfgc=(S.hraw?.cascade||{})[o]||{},buf=cfgc.buf??CASC_BUF,today=td(),tx=liveOf(S.tx),y=today.slice(0,4);

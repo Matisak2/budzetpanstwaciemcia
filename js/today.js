@@ -2,7 +2,7 @@
    D = {cfg, tx (live entries), slips, hold, debts, market, backup, hraw}; every item says whom it concerns (who: 'Mati'|'Wercia'|null = both)
    and where a tap leads (go: {a:'fixed'|'slip'|'pay'|'add'|'year'|'rem'|'lent'|'owe'|'rata'|'inst'|'tr'|'sav'|'limits'|'backup'|'automat'|'tx'|'acc', ...}). */
 import {MN,MNG,addDays,addMonths,daysIn,money,offDay,p2,zl,plu,dmy,plDay} from './util.js';
-import {NEG_GRPS,forOpenP,untilOf,balance,offBud,outProj,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,onTrial,subsMap,ownerOf,yearDueIn,subsReviewP,isSal} from './logic.js';
+import {NEG_GRPS,forOpenP,untilOf,balance,offBud,outProj,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,onTrial,subsMap,ownerOf,yearDueIn,subsReviewP,isSal,goalStat,goalParts,goalPairsP,splitGoals} from './logic.js';
 import {BONDS,IICON,addM,limitOf,paidInYear,wrapOf,yearPlan,yearDue,LIMITS,intOf,intPeriod,intCalc,intTax,intRate} from './inv.js';
 import {calcNet,RULES_OPEN,RULES_YEAR,suggest,youngKind,youngUntil} from './pay.js';
 import {assetOldP} from './advisor.js';
@@ -111,7 +111,10 @@ export function forecastP(cfg,tx,hraw,debts,today){const ym0=today.slice(0,7),da
     const came=m=>{const p=payDateP(live,src,m);return!!p?.real&&p.date.slice(0,7)<=ym0},got=[live.some(t=>isSal(src,t)&&thisM(t))||came(ym0),came(months[1])];
     months.forEach((m,i)=>{if(!got[i])put(i,acc,amt)})}
   /* 📌 fixed payments, incomes, transfers */
-  const fixDebt=new Set();for(const f of cfg.fixed||[]){if(fixSal.has(f.id))continue;if(f.debt)fixDebt.add(f.debt);
+  const fixDebt=new Set();for(const f of cfg.fixed||[]){if(fixSal.has(f.id))continue;
+    /* 👥 a shared goal: this month what is still missing, later the usual halves */
+    if(f.goal){months.forEach((m,i)=>goalParts(cfg,i?[]:live,f,m).forEach(g=>{put(i,g.acc,-g.amount);put(i,f.to,g.amount)}));continue}
+    if(f.debt)fixDebt.add(f.debt);
     const L=live.filter(t=>t.fixedId===f.id).sort(byDate),amt=f.vary&&L.length?avg3(L):+f.amount||0,paid=L.some(thisM),k=f.kind||'exp',
       until=f.renew=='y'?'':untilOf(f,today); /* „przedłuża się sama” – it never ends by itself */
     const rt=f.debt&&debts?.[f.debt]?rataP({...debts[f.debt],id:f.debt},live,today):null;
@@ -200,7 +203,7 @@ export function checksP(D,today){const{cfg,tx,slips,hraw}=D,ign=hraw?.checkIgnor
   for(const[id,d]of Object.entries(D.debts||{}))if(!d.deleted&&gone(d.sub))add('ref:d:'+id+':'+d.sub,'🏷️',`Zobowiązanie „${d.name}” ma usuniętą pozycję budżetu – nowa ustawi się przy następnej racie.`,{a:'owe'});
   /* settings that point to an account that is gone or in the archive (e.g. deleted before the „move and delete” window existed) */
   const accOk=id=>!id||cfg.accs.some(a=>a.id==id&&!a.archived),accTxt=id=>cfg.accs.some(a=>a.id==id)?'konto w archiwum':'konto, którego już nie ma';
-  for(const f of cfg.fixed||[])for(const id of [f.acc,f.kind=='tr'?f.to:'',f.ppk])if(!accOk(id))add('refa:f:'+f.id+':'+id,'❓',`${f.kind=='inc'?'Przychód stały':f.kind=='tr'?'Stały przelew':'Opłata stała'} „${f.name}” ma ${accTxt(id)} – wybierz inne.`,{a:'fixEdit',id:f.id});
+  for(const f of cfg.fixed||[])for(const id of [...(f.goal?Object.values(f.accs||{}):[f.acc]),f.kind=='tr'?f.to:'',f.ppk])if(!accOk(id))add('refa:f:'+f.id+':'+id,'❓',`${f.kind=='inc'?'Przychód stały':f.kind=='tr'?'Stały przelew':'Opłata stała'} „${f.name}” ma ${accTxt(id)} – wybierz inne.`,{a:'fixEdit',id:f.id});
   for(const x of cfg.incs||[])for(const id of [x.acc,x.ppk])if(!accOk(id))add('refa:i:'+x.id+':'+id,'❓',`Źródło dochodu „${x.name}” ma ${accTxt(id)} – wybierz inne.`,{a:'pay'});
   for(const r of cfg.round||[])for(const id of [r.from,r.to])if(!accOk(id))add('refa:r:'+r.id+':'+id,'❓',`Reguła drobnych ma ${accTxt(id)} – zmień ją w ⚙️ → 🗂️ Kategorie i drobne.`,{a:'round'});
   if(!accOk(hraw?.yearAcc)&&(cfg.years||[]).length)add('refa:y:'+hraw.yearAcc,'❓',`Subkonto wydatków rocznych to ${accTxt(hraw.yearAcc)} – wybierz inne w 📅 Roczne i terminy.`,{a:'year'});
@@ -228,7 +231,7 @@ export function recurringP(cfg,tx,today,ign={}){const ym=today.slice(0,7),months
   const ftr=(cfg.fixed||[]).filter(f=>f.kind=='tr');
   for(const[k,M]of Object.entries(tby)){const key='rec:tr:'+k;if(ign[key])continue;const w=[[1,2,3],[0,1,2]].find(w=>w.every(i=>M[i].length==1));if(!w)continue;
     const L=w.map(i=>M[i][0]),a=L.map(t=>t.amount),last=L.at(-1);if(Math.min(...a)<=0||Math.max(...a)/Math.min(...a)>1.15)continue;
-    if(ftr.some(f=>f.acc==last.acc&&f.to==last.to))continue;
+    if(ftr.some(f=>f.to==last.to&&(f.goal||f.acc==last.acc)))continue;
     out.push({key,kind:'tr',name:`${an(last.acc)} → ${an(last.to)}`,note:(last.note||'').trim(),amount:last.amount,acc:last.acc,to:last.to,day:+last.date.slice(8)})}
   return out}
 /* 🧾 tax reliefs a payment can be marked with – short explanations (a hint, not tax advice) */
@@ -280,11 +283,11 @@ export function paydayP(cfg,tx,who,ym){let best=null;for(const s of (cfg?.incs||
 /* the look-ahead: to the end of the month, but at least 7 days (on the 28th the 1st–4th of the next month count too); yearly expenses
    due in that time go out of the envelope sub-account (yearAcc), which is checked as well (Mati 5.11 C) */
 const SHORT_DAYS=7;
-export function shortP(cfg,tx,today,yearAcc){const ym=today.slice(0,7),tom=addDays(today,1),fx=cfg.fixed||[],incs=cfg.incs||[],out=[];
+export function shortP(cfg,tx,today,yearAcc){const ym=today.slice(0,7),tom=addDays(today,1),incs=cfg.incs||[],out=[];
   const last=ym+'-'+p2(daysIn(ym)),end=addDays(today,SHORT_DAYS)>last?addDays(today,SHORT_DAYS):last,MS=end.slice(0,7)>ym?[ym,end.slice(0,7)]:[ym];
   const paid=(f,m)=>inPeriod(tx,m).some(t=>t.fixedId===f.id),when=d=>d<today?today:d,linked=new Set(incs.map(s=>s.fixed).filter(Boolean));
   for(const a of cfg.accs.filter(a=>(a.grp=='cur'||a.id===yearAcc)&&!a.archived)){const ev=[];
-    for(const m of MS)for(const f of fx){const fd=fixedDate(f,m);if(m!=ym&&fd>end)continue;if(paid(f,m)||onTrial(f,fd))continue;const d=when(fd);
+    for(const m of MS)for(const f of splitGoals(cfg,tx,m)){const fd=fixedDate(f,m);if(m!=ym&&fd>end)continue;if(paid(f,m)||onTrial(f,fd))continue;const d=when(fd);
       if((f.kind||'exp')!='inc'&&f.acc==a.id)ev.push({d,v:-f.amount,f});
       else if(f.kind=='tr'&&f.to==a.id)ev.push({d,v:f.amount,f});
       else if(f.kind=='inc'&&f.acc==a.id&&!linked.has(f.id)&&!f.vary)ev.push({d,v:f.amount,f})}
@@ -318,6 +321,13 @@ export function closeDueP(hraw,tx,today,cfg,who){const w=cfg&&who?closeWinP(cfg,
    one rule for „Na dziś” after 20:00, the evening nudge in the app and the evening notification of the automat */
 /* ✍️ typed today: dated today or added today (ts in Polish time) – yesterday's shopping typed in the evening counts too */
 export const typedToday=(tx,today)=>tx.some(t=>t.type!='env'&&(t.date==today||(Number.isFinite(+t.ts)&&+t.ts>0&&plDay(+t.ts)==today))&&!t.deleted&&!t.fixedId&&!t.ppk&&!t.roundOf&&!t.slip&&!t.slipOf&&!(t.type=='adj'&&t.val));
+/* 👥 a shared goal not full yet: the day before and on its day, then quietly every day; the last 5 days of the month – urgent (Mati 27.12).
+   left = days to the end of the month; push = also a phone notification */
+export function goalDueP(cfg,tx,today){const tom=addDays(today,1),ym=today.slice(0,7),out=[];
+  for(const f of (cfg.fixed||[]).filter(f=>f.goal))for(const m of new Set([ym,tom.slice(0,7)])){const n=dd(today,fixedDate(f,m)),st=goalStat(cfg,tx,f,m);
+    if(st.done||n>1)continue;const left=dd(today,m+'-'+p2(daysIn(m))),end=n<0&&left<5;
+    out.push({f,m,st,n,left,end,push:n>=0||[4,1,0].includes(left)})}
+  return out}
 /* everything that needs attention today; n = days until the deadline (−1 late, 0 today, 1 tomorrow), later:true = not for today („Wkrótce” – collapsed, no number on the bell) */
 export const todayRank=x=>x.k=='bad'?0:x.n!=null&&x.n<=0?1:x.n==1?2:3;
 /* 🏠 ryczałt od najmu: 8,5% do 100 000 zł w roku, 12,5% ponad – one rule for the reminder here and the advisor's rentP (rentTaxRaw, not rounded to zł) */
@@ -331,6 +341,12 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
   for(const x of dueAlerts(cfg.fixed||[],tx,today)){if(x.when=='inc'&&salFixed.has(x.f.id))continue;const tw=x.when!='inc'&&fixedTwin(cfg,tx,x.f,x.due.slice(0,7));
     if(tw){add('💡',`${x.f.name} – jest podobny wpis z ${dmy(tw.date)} (${money(tw.amount,cm[tw.acc])}). To ten rachunek? Odhacz, żeby je połączyć.`,{a:'fixed'},'Połącz','',person(fixedWho(cfg,x.f)));continue}
     add(x.when=='inc'?'📥':x.when=='late'?'⏰':'💳',x.when=='inc'?`${x.f.name} – czeka na odhaczenie`:`${x.f.name} · ${money(x.f.amount,cm[x.f.acc])} – ${x.when=='late'?'po terminie':x.when=='today'?'termin dziś':'termin jutro'}`,{a:'fixed'},'Odhacz',x.when=='late'?'bad':'',person(fixedWho(cfg,x.f)),x.when=='inc'?{}:{n:x.when=='late'?-1:x.when=='today'?0:1});}
+  for(const x of goalDueP(cfg,tx,today)){const{f,st,n,left}=x,cur=cm[f.to],by=['Mati','Wercia','Wspólne'].filter(p=>st.by[p]).map(p=>`${p} ${money(st.by[p],cur)}`).join(', ');
+    const when=n==1?'termin jutro':n==0?'termin dziś':x.end?(left?`do końca miesiąca ${left} ${plu(left,'dzień','dni','dni')}`:'ostatni dzień miesiąca'):`termin był ${dmy(fixedDate(f,x.m))}`;
+    add('👥',`${f.name}: brakuje ${money(st.miss,cur)} z ${money(st.amount,cur)}${by?` (${by})`:''} – ${when}.`,{a:'goalPay',id:f.id,ym:x.m},'Wpłać',x.end?'bad':'',null,{...(n>=0?{n}:x.end?{n:-1}:{}),quiet:!x.push})}
+  /* 👥 two fixed transfers to one shared account → a hint to join them (nothing changes until it is confirmed) */
+  for(const p of goalPairsP(cfg)){const key='goalpair:'+p.to;if(!hraw?.checkIgnore?.[key])
+    out.push({key,icon:'👥',text:`${accOf(p.to).name}: Mati i Wercia mają osobne stałe przelewy. Połączyć w jeden wspólny cel ${money(p.amount)}, w dowolnej proporcji?`,go:{a:'goalJoin',to:p.to},label:'Połącz',k:'goal',quiet:true,who:null})}
   /* 🔴 a balance below zero (current, sub-accounts, savings – not investments): urgent, every day and in the morning notification, to the owner (Mati 5.11 B) */
   for(const a of cfg.accs.filter(a=>NEG_GRPS.includes(a.grp)&&!a.archived)){const b=balance(cfg,tx,a.id,addDays(today,1)),key='neg:'+a.id+':'+ym;if(b>=0||hraw?.checkIgnore?.[key])continue;
     out.push({key,icon:'🔴',text:`Ujemne saldo: ${a.name} ${money(b,a.cur)}. Coś nie wpisane, przelew z innego konta albo wyrównanie z bankiem?`,go:{a:'acc'},label:'Zobacz',k:'bad',n:-1,who:person(ownerOf(a))})}

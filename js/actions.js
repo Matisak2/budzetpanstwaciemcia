@@ -5,7 +5,7 @@ import {CELEBRATE} from './guide.js';
 import {HUES,OWN_COL,catHue,freeHue,pastel} from './data.js';
 import {wrapOf,intOf,intRate,intTax,INT_CAP,INT_TAX} from './inv.js';
 import {ULGI,payDateP,saveSplitP} from './today.js';
-import {offBud,fixedWho,isPodName,balance,balDrop,cleanCat,fixedDate,liveOf,planRecon,subsMap,fixedTwin,fixedPlanGap,planOf,backupDoc,BACKUP_KEYS,actuals,inPeriod,ownerOf,PAYERS,payAuto,payOf,payOk,payShare,payLabel,personBudP} from './logic.js';
+import {offBud,fixedWho,isPodName,balance,balDrop,cleanCat,fixedDate,liveOf,planRecon,subsMap,fixedTwin,fixedPlanGap,planOf,backupDoc,BACKUP_KEYS,actuals,inPeriod,ownerOf,PAYERS,payAuto,payOf,payOk,payShare,payLabel,personBudP,goalOfTx} from './logic.js';
 import {$,MN,addDays,addMonths,clone,esc,f2,isDate,ls,p2,pg,pnum,rid,td,zl,zl0,money,curSym,fxPlus,priv,plu,dmy} from './util.js';
 import {S,accWho,catL,celebrate,toast,err,ask,CUR,accCur,isP,am,WRAP_F,setWrap,CUR_OPTS,GRPN,accOpts,subOpts,H,PUSH,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,saveCfg,saveAcc,delAccDb,saveSub,saveCat,delCatDb,delSubDb,saveFixed,saveRound,delFixedDb,putTx,putInv,guard,negStop,txOk,infoH} from './core.js';
 import {catColor,RCPT,RMETA,phCache,openTx,docsOpen} from './sheet.js';
@@ -13,6 +13,7 @@ import {incs,incById,gr,openSlip,saveInc,slipOfTx,slipDrop,slipBack,slipTaken} f
 import {saveYear} from './savings.js';
 import {debtList,debtState} from './debts.js';
 import {accN,render,goTab} from './app.js';
+import {editShared,payShared} from './shared.js';
 import {use,usageAll,usageBack} from './usage.js';
 
 /* ---------- budget / accounts actions ---------- */
@@ -136,7 +137,8 @@ export function moveCat(ci,d){if(guard())return;const j=ci+d;if(j<0||j>=S.cfg.ca
    instruments – need: 'inv' = only an investment account fits (PPK, instruments) */
 function accRefs(id){const R=[],add=(t,need,set)=>R.push({t,need,set});
   for(const f of S.cfg.fixed||[]){const kn=f.kind=='inc'?'przychód stały':f.kind=='tr'?'stały przelew':'opłata stała';
-    if(f.acc===id)add(`${kn} „${f.name}”`,'any',v=>{f.acc=v;saveFixed(f)});
+    if(f.goal){for(const p of ['Mati','Wercia'])if(f.accs?.[p]===id)add(`wspólny cel „${f.name}” (${p} wpłaca z tego konta)`,'any',v=>{f.accs={...f.accs,[p]:v};if(p=='Mati')f.acc=v;saveFixed(f)})}
+    else if(f.acc===id)add(`${kn} „${f.name}”`,'any',v=>{f.acc=v;saveFixed(f)});
     if(f.kind=='tr'&&f.to===id)add(`stały przelew „${f.name}” (na to konto)`,'any',v=>{f.to=v;saveFixed(f)});
     if(f.ppk&&f.ppk===id)add(`PPK przy „${f.name}”`,'inv',v=>{f.ppk=v;saveFixed(f)})}
   for(const x of incs()){if(x.acc===id)add(`źródło dochodu „${x.name}”`,'any',v=>{x.acc=v;saveInc(x)});if(x.ppk&&x.ppk===id)add(`PPK – źródło „${x.name}”`,'inv',v=>{x.ppk=v;saveInc(x)})}
@@ -157,7 +159,7 @@ async function reassignAcc(a,ok){const R=accRefs(a.id);if(!R.length)return()=>{}
     fields:[...(any?[{id:'a',label:'Przenieś na konto',type:'select',value:best(cand),options:opts(cand)}]:[]),...(inv?[{id:'i',label:'PPK i instrumenty na konto inwestycyjne',type:'select',value:best(invL),options:opts(invL)}]:[])],ok,danger:true});
   if(!r)return false;
   /* a fixed transfer or a 🪙 rule must not end up from and to the same account */
-  const to=x=>x.need=='inv'?r.i:r.a,clash=(S.cfg.fixed||[]).some(f=>f.kind=='tr'&&(f.acc===a.id?r.a:f.acc)===(f.to===a.id?r.a:f.to))||(S.cfg.round||[]).some(x=>(x.from===a.id?r.a:x.from)===(x.to===a.id?r.a:x.to));
+  const to=x=>x.need=='inv'?r.i:r.a,clash=(S.cfg.fixed||[]).some(f=>f.goal&&Object.values(f.accs||{}).some(x=>(x===a.id?r.a:x)===(f.to===a.id?r.a:f.to)))||(S.cfg.fixed||[]).some(f=>f.kind=='tr'&&!f.goal&&(f.acc===a.id?r.a:f.acc)===(f.to===a.id?r.a:f.to))||(S.cfg.round||[]).some(x=>(x.from===a.id?r.a:x.from)===(x.to===a.id?r.a:x.to));
   if(clash){toast('Po przeniesieniu stały przelew albo reguła drobnych szłaby z konta na to samo konto – wybierz inne konto','bad');return false}
   /* 🪙 one drobne rule per source account: moving this account's rule onto an account that has its own would make two */
   if((S.cfg.round||[]).some(x=>x.from===a.id)&&(S.cfg.round||[]).some(y=>y.from===r.a&&y.from!==a.id)){toast(`„${accN(r.a)}” ma już swoją regułę drobnych – usuń jedną z nich w ⚙️ → 🗂️ Kategorie i drobne albo wybierz inne konto`,'bad');return false}
@@ -181,10 +183,12 @@ export function setWho(v){if(S.whoLock)return toast('Osoba jest przypisana do lo
 /* ---------- fixed costs ---------- */
 export const fixedPaid=(fid,ym)=>liveOf(S.tx).find(t=>t.fixedId===fid&&t.date.startsWith(ym));
 /* 🔁 bringing back a ticked fixed payment („Przywróć”, „Cofnij”) when the month already has another live entry of it (ticked again meanwhile) would count the money twice */
-export function fixedDupStop(t){const o=t?.fixedId&&t.date&&fixedPaid(t.fixedId,t.date.slice(0,7));if(!o||o.id===t.id)return false;
+export function fixedDupStop(t){if(goalOfTx(S.cfg,t))return false; /* 👥 a shared goal has many entries */
+  const o=t?.fixedId&&t.date&&fixedPaid(t.fixedId,t.date.slice(0,7));if(!o||o.id===t.id)return false;
   const f=S.cfg.fixed.find(x=>x.id==t.fixedId);toast(`„${f?.name||t.note||'Ta opłata'}” jest już odhaczona w tym miesiącu – przywrócenie policzyłoby ją dwa razy`,'bad');return true}
 export async function editFixed(fid,kind,pre){if(guard())return;
   const f0=fid?S.cfg.fixed.find(x=>x.id==fid):null,f=f0||pre||null;kind=f0?(f0.kind||'exp'):(kind||'exp');const inc=kind=='inc';
+  if(f0?.goal)return editShared(f0.id);
   if(kind=='tr')return editFixedTr(f0,pre);
   const invAccs=S.cfg.accs.filter(a=>a.grp=='inv'&&!a.archived);
   const fields=[
@@ -248,7 +252,7 @@ export async function editFixedTr(f,pre){const p=f||pre||null,savs=S.cfg.accs.fi
   const sd=r.sf&&S.debts[r.sf];if(sd&&sd.saveAcc!=r.t)return toast(`Na „${sd.name}” odkładasz na koncie „${accN(sd.saveAcc)}” – wybierz je w polu „Na konto”`,'bad');
   const body={id:f?.id||'f'+rid(),name:r.n.trim(),amount,day,sub:'',acc:r.c,to:r.t,kind:'tr',saveFor:sd?r.sf:'',who:r.wh||''};let tgt=f;if(f)Object.assign(f,body);else{tgt=body;S.cfg.fixed.push(body)}render();saveFixed(tgt)}
 const lastOf=(f,pred)=>liveOf(S.tx).filter(t=>pred(t)&&t.date<S.ym+'-01').sort((a,b)=>b.date.localeCompare(a.date))[0];
-export async function toggleFixed(fid){if(guard())return;const f=S.cfg.fixed.find(x=>x.id==fid),paid=fixedPaid(fid,S.ym),inc=f.kind=='inc';if(!paid)use('f:fixtick');
+export async function toggleFixed(fid){if(guard())return;const f=S.cfg.fixed.find(x=>x.id==fid);if(f?.goal)return payShared(fid);const paid=fixedPaid(fid,S.ym),inc=f.kind=='inc';if(!paid)use('f:fixtick');
   const src=inc&&!paid&&incs().find(x=>x.fixed==fid);if(src)return openSlip(src.id);
   if(paid){const ym=paid.date.slice(0,7),linked=liveOf(S.tx).filter(t=>t.ppkOf===paid.id||t.slipOf===paid.id||t.refundOf===paid.id||t.payOf===paid.id),bak=slipOfTx(paid);
     /* 9c: unticking always asks first – a tap by mistake never deletes an entry (also one typed through ＋ and linked to this payment) */

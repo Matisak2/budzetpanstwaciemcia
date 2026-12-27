@@ -3,7 +3,7 @@
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
 import {forecastP,meterStatP,meterDueP,retP,trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
-import {petCostP,dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP,usageNewerP,backupDoc} from '../js/logic.js';
+import {petCostP,dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP,usageNewerP,backupDoc,goalStat,goalParts,goalPairsP,dropJoined} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
 import fs from 'node:fs';
@@ -1195,5 +1195,40 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   const M=mailBackup({cfg:{},txAll:[],usage:old,market:{rates:{inflH:{'2026-11':2.9}}}});
   eq('Kopia z maila – licznik, inflacja, wersja',[M.usage,M.inflH,/^v\d+$/.test(M.app)],[old,{'2026-11':2.9},true]);
   const N=backupDoc({cfg:{},tx:[],appVer:'—'});eq('Kopia bez danych z automatu i bez wersji',['usage','inflH','app'].filter(k=>k in N),[])}
+/* 👥 wspólny cel przelewów (Mati 27.12): 4000 zł razem, w dowolnej proporcji; dawne wpisy (ids) liczą się dalej */
+{ const accs=[{id:'m',grp:'cur',owner:'Mati',open:1000000},{id:'w',grp:'cur',owner:'Wercia',open:1000000},{id:'s',name:'Wspólne',grp:'cur',owner:'Wspólne',open:0}];
+  const g={id:'g',kind:'tr',goal:true,name:'Na wspólne',amount:400000,day:11,to:'s',acc:'m',accs:{Mati:'m',Wercia:'w'},who:'Wspólne',ids:['a','b']};
+  const T=(id,acc,amount,date,fixedId='g',x={})=>({id,type:'tr',acc,to:'s',amount,date,fixedId,...x}),cfg={accs,cats:[],fixed:[g],years:[]};
+  const st=tx=>{const s=goalStat(cfg,tx,g,'2027-01');return[s.by.Mati,s.by.Wercia,s.miss,s.over,s.done]},parts=tx=>goalParts(cfg,tx,g,'2027-01').map(x=>[x.acc,x.amount]);
+  const M=T('1','m',250000,'2027-01-08'),W=T('2','w',100000,'2027-01-01');
+  eq('Cel – 2500 + 1000, brakuje 500',st([M,W]),[250000,100000,50000,0,false]);
+  eq('Cel – dopłata zamyka',st([M,W,T('3','m',50000,'2027-01-20')]),[300000,100000,0,0,true]);
+  eq('Cel – nadwyżka 300 zł',st([M,W,T('3','w',80000,'2027-01-20')]),[250000,180000,0,30000,true]);
+  eq('Cel – usunięta wpłata otwiera',st([M,{...W,deleted:true}]),[250000,0,150000,0,false]);
+  eq('Cel – dawne wpisy, inny miesiąc i inny przelew',st([T('1','m',200000,'2027-01-08','a'),T('2','w',200000,'2026-12-31','b'),T('3','w',5000,'2027-01-02','x')]),[200000,0,200000,0,false]);
+  eq('Cel – jeszcze przyjdzie po połowie',parts([]),[['m',200000],['w',200000]]);
+  eq('Cel – resztę dopłaca ten, kto wpłacił mniej',parts([M,W]),[['w',50000]]);
+  eq('Cel – pełny, nic nie przyjdzie',parts([T('1','m',400000,'2027-01-08')]),[]);
+  eq('Cel – nieparzysta kwota co do grosza',goalParts(cfg,[],{...g,amount:100001},'2027-01').reduce((a,x)=>a+x.amount,0),100001);
+  const old=[{id:'a',kind:'tr',name:'A',amount:200000,day:11,acc:'m',to:'s'},{id:'b',kind:'tr',name:'B',amount:200000,day:1,acc:'w',to:'s'}],P=goalPairsP({...cfg,fixed:old});
+  eq('Cel – propozycja połączenia',P.map(p=>[p.to,p.amount,p.day,p.Mati.id,p.Wercia.id]),[['s',400000,11,'a','b']]);
+  eq('Cel – bez propozycji: jedna osoba, już jest cel, odkładanie na dług',[old.slice(0,1),[g,...old],[old[0],{...old[1],saveFor:'d'}]].map(f=>goalPairsP({...cfg,fixed:f}).length),[0,0,0]);
+  eq('Cel – dawne pozycje ze starej kopii nie liczą się drugi raz',dropJoined([...old,g]).map(f=>f.id),['g']);
+  const D=(fixed,tx)=>({cfg:{...cfg,fixed},tx,slips:{},hold:{},debts:{},market:{},backup:{at:new Date('2027-01-10T12:00:00').getTime()},hraw:{}});
+  const na=(today,tx,f=[g])=>todayItems(D(f,tx),{today,checks:false}).filter(x=>x.icon=='👥').map(x=>[x.go.a,x.k,!!x.quiet,/500,00/.test(x.text)]);
+  eq('Cel w Na dziś – za wcześnie',na('2027-01-09',[M,W]),[]);eq('Cel w Na dziś – jutro termin',na('2027-01-10',[M,W]),[['goalPay','',false,true]]);
+  eq('Cel w Na dziś – po terminie po cichu',na('2027-01-15',[M,W]),[['goalPay','',true,true]]);
+  eq('Cel w Na dziś – koniec miesiąca pilne',na('2027-01-27',[M,W]),[['goalPay','bad',false,true]]);
+  eq('Cel w Na dziś – pełny, cisza',na('2027-01-30',[M,W,T('3','m',50000,'2027-01-20')]),[]);
+  eq('Cel w Na dziś – propozycja połączenia',na('2027-01-05',[],old),[['goalJoin','goal',true,false]]);
+  /* te same liczby co przy dwóch osobnych przelewach */
+  const fc=(f,tx)=>{const F=forecastP({...cfg,fixed:f},tx,{},{},'2027-01-05');return['Mati','Wercia','Wspólne'].map(o=>F.own[o].end.slice(0,2))};
+  eq('Prognoza – cel jak dwa przelewy',fc([g],[]),fc(old,[]));eq('Prognoza – cel, kwoty',fc([g],[]),[[800000,600000],[800000,600000],[400000,800000]]);
+  const cz={id:'c',kind:'exp',name:'Czynsz',amount:350000,day:20,acc:'s'},sh=(f,tx)=>shortP({...cfg,fixed:[...f,cz]},tx,'2027-01-12').map(x=>[x.acc,x.miss]);
+  eq('Nie starczy – cel przyjdzie przed czynszem',[sh([g],[]),sh(old,[]),sh([],[])],[[],[],[['s',350000]]]);
+  const pb=f=>personBudP({...cfg,fixed:f},{plans:{},tx:[],hraw:{}},'2027-01',{today:'2027-01-05'}).map(r=>[r.who,r.inc,r.out]);
+  eq('Czy starczy – cel jak dwa przelewy',pb([g]),pb(old));
+  const rt=['2026-10','2026-11','2026-12'].map((m,i)=>({id:'r'+i,type:'tr',acc:'m',to:'s',amount:200000,date:m+'-05'}));
+  eq('Podpowiedź stałego przelewu – nie, gdy jest cel',[recurringP({...cfg,fixed:[]},rt,'2027-01-02').length,recurringP(cfg,rt,'2027-01-02').length],[1,0])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

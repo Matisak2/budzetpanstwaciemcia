@@ -1,4 +1,5 @@
 /* Budżet M&W – 🔔 „Na dziś” and notifications. Part of the former js/app.js (split into modules, same code). */
+import {payShared,joinShared} from './shared.js';
 import {doc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {scene} from './cats.js';
 import {kotki} from './guide.js';
@@ -57,7 +58,7 @@ function todayItemsRaw(){const L=[...todayItemsP(todayD(),{today:td(),hour:new D
   return L.sort((a,b)=>(!!a.x.later-!!b.x.later)||a.r-b.r||a.i-b.i).map(y=>y.x)}
 /* 💡 hints (the plan, „Czy starczy?”, the advisor – all k:'plan' – and an old valuation of a property) – folded under „💡 Podpowiedzi”, not on the
    bell (Mati 23.11); not every quiet point: „nie starczy na rachunek” or a contract's end are quiet only for notifications – they stay real points */
-const isHint=x=>!x.later&&(x.k=='plan'||x.k=='up'||x.go?.a=='asset');
+const isHint=x=>!x.later&&(x.k=='plan'||x.k=='up'||x.k=='goal'||x.go?.a=='asset');
 const todayNow=()=>todayItems().filter(x=>!x.later&&!isHint(x));
 /* 📊 the plan of the current month (only in the app – plans are not read by the automat, so no phone notification): it used to be banners and cats' warnings on Budżet */
 export function planTodo(){const today=td(),ym=today.slice(0,7),tx=liveOf(S.tx),pl=planOf(S.cfg,S.plans,tx,ym),ig=S.hraw?.checkIgnore||{},out=[];
@@ -85,6 +86,7 @@ export function runGo(g){if(!g||!S.cfg)return;closeToday();const a=g.a;
   if(a=='lent'||a=='owe'){S.accView=a;return goTab('acc')}if(a=='rata')return openTx(null,{type:'exp',debt:g.id});if(a=='acc'){S.accView='acc';return goTab('acc')}if(a=='inst'){goTab('sav');return openInst(g.acc)}
   if(a=='tr')return openTx(null,{type:'tr',to:g.to,...(+g.amount>0?{amount:+g.amount}:{})});if(a=='sav'){S.sub='all';return goTab('sav')}if(a=='asset'){S.sub='all';goTab('sav');return editAsset(g.id)}if(a=='goals'){S.sub='all';goTab('sav');return openGoals()}if(a=='sand'){S.sub='all';goTab('sav');return openSand()}if(a=='where'||a=='plan'||a=='ank'){S.sub='all';goTab('sav');return a=='where'?openWhere():a=='plan'?openPlan():openAnk()}if(a=='limits'){goTab('sav');return editLimits()}
   if(a=='backup')return exportJson();if(a=='automat')return window.open('https://github.com/Matisak2/budzetpanstwaciemcia/actions','_blank');
+  if(a=='goalPay'){S.fixSub='fix';S.slip=null;goTab('fix');if(g.ym&&g.ym!=S.ym){S.ym=g.ym;render()}return payShared(g.id)}if(a=='goalJoin')return joinShared(g.to);
   if(a=='recFix')return addRecFixed(g.key);if(a=='umowaEnd')return umowaEnd(g.id);if(a=='trialEnd')return trialEnd(g.id);if(a=='meter')return meterRead(g.id);if(a=='ret')return liveById(g.id)?markRefund(g.id):toast('Tego wpisu już nie ma');if(a=='fixEdit'){S.fixSub='fix';goTab('fix');return editFixed(g.id)}
   if(a=='round'){goTab('set');return setPage('cat')}if(a=='close')return openClose();if(a=='subs')return openSubs();
   if(a=='pbud'){S.ym=td().slice(0,7);infoTog('pbudw',true);goTab('dash');setTimeout(()=>{const e=$('pbud');if(e){e.scrollIntoView({block:'start',behavior:'smooth'});e.querySelector('details.pbr .t-exp')?.closest('details')?.setAttribute('open','')}},60);return}
@@ -94,7 +96,7 @@ export function runGo(g){if(!g||!S.cfg)return;closeToday();const a=g.a;
 export const goFromHash=h=>{const m=/go=([^&]+)(.*)/.exec(h||'');if(!m)return null;const g={a:decodeURIComponent(m[1])};new window.URLSearchParams(m[2].replace(/^&/,'')).forEach((v,k)=>g[k]=v);return g};
 export function todayGo(i){runGo((S.todayL||[])[i]?.go)}
 /* the second button of an item in „Na dziś” – by the kind of its key */
-const GHOST={over:'Wiem',near:'Wiem',toplan:'Nie teraz',gap:'Wiem',rec:'Nie, dzięki',umowa:'Załatwione',rules:'Załatwione',yearpay:'Załatwione',najem:'✓ Zapłacone',pit:'✓ Złożone',pit28:'✓ Złożone',young:'Wiem',close:'Pomiń',short:'Wiem',int:'Pomiń',promo:'Wiem',pit38:'✓ Rozliczone',subs:'Przejrzane',up:'Wiem',trial:'Zostaje',ret:'Zostaje',meter:'Nie teraz'};
+const GHOST={over:'Wiem',near:'Wiem',toplan:'Nie teraz',gap:'Wiem',rec:'Nie, dzięki',umowa:'Załatwione',rules:'Załatwione',yearpay:'Załatwione',najem:'✓ Zapłacone',pit:'✓ Złożone',pit28:'✓ Złożone',young:'Wiem',close:'Pomiń',short:'Wiem',int:'Pomiń',promo:'Wiem',pit38:'✓ Rozliczone',subs:'Przejrzane',up:'Wiem',trial:'Zostaje',ret:'Zostaje',meter:'Nie teraz',goalpair:'Nie, dzięki'};
 export function ignoreCheck(key,stay){if(guard())return;S.hraw={...S.hraw,checkIgnore:{...(S.hraw?.checkIgnore||{}),[key]:true}};merge(H,{checkIgnore:{[key]:true}});if(stay)render();else showToday();toast(GHOST[key.split(':')[0]]&&key.split(':')[0]!='rec'?'Gotowe ✓':'Ukryte – nie pokażę tego więcej')}
 /* 📌 a payment that repeats every month – into 📌 Stałe with the form filled in */
 const recList=()=>S.cfg?recurringP(S.cfg,liveOf(S.tx),td(),S.hraw?.checkIgnore):[];

@@ -343,6 +343,7 @@ Audyt całego kodu 27.12 (Co nowego v92):
 - [x] inflacja (`inflH`) i wersja aplikacji (`app`) w kopii; raport miesięczny czyta inflację i licznik (Co nowego v94)
 - [x] licznik „Czego używamy” w kopii danych (`usage`, z aplikacji i z maila; Co nowego v93)
 - [x] spłata całości, nowe zobowiązanie i zapłata roczna: tylko konto w złotych
+- [x] 👥 Wspólny cel przelewów (Mati 27.12): jedna kwota na miesiąc, dowolna proporcja, wpłaty w ratach, „Połącz” dwa stałe przelewy, zaliczanie przelewu z ＋, przypomnienie pod koniec miesiąca; `js/shared.js`; Co nowego v95
 - [ ] 🔸 październik (onceMig): Mati sprawdza w Rejestrze, czy duże zakupy z października mają 🔸 – dopiero potem usunąć kod migracji
 
 ## Otwarte sprawy (z audytu 2 i przeglądu 13.12)

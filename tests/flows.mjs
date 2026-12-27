@@ -185,6 +185,46 @@ await step('Czego używamy – karty w katalogu',async()=>E(async()=>{const U=aw
   for(const f of [()=>goTab('dash'),()=>goTab('sav'),()=>goTab('acc'),()=>goTab('ana'),()=>{goTab('ana');setAna('y')},()=>goTab('fix')]){f();await wait(250);look()}
   return !miss.size||'brak w katalogu: '+[...miss].join(', ')}));
 
+/* 👥 wspólny cel przelewów (Mati 27.12): połączenie dwóch stałych przelewów (i Cofnij), wpłata w ratach, nadwyżka, usunięcie, przelew przez ＋ */
+await step('Wspólny cel – połącz, cofnij, wpłacaj, usuń, ＋',async()=>{
+  const G=()=>E(()=>{const f=S.cfg.fixed.find(f=>f.goal);if(!f)return null;const s=T.L.goalStat(S.cfg,T.L.liveOf(S.tx),f,S.ym);window.__g=f;return{id:f.id,to:f.to,a:f.amount,m:s.by.Mati,w:s.by.Wercia,miss:s.miss,over:s.over,done:s.done,n:s.L.length}});
+  const box=()=>E(()=>document.querySelector(`#app .fx .box[onclick*="${__g.id}"]`)?.getAttribute('aria-checked'));
+  const fx0=await E(()=>{S.ym=T.ym;goTab('fix');setFixSub('fix');setFixWho('all');return S.cfg.fixed.map(f=>f.id).join()});await wait();
+  /* the demo's own entries of these transfers away first – the goal starts from zero; the source accounts get money */
+  const to=await E(async()=>{const C=await import('/js/core.js'),p=T.L.goalPairsP(S.cfg)[0];if(!p)return '';const ids=[p.Mati.id,p.Wercia.id];
+    for(const t of T.L.liveOf(S.tx).filter(t=>ids.includes(t.fixedId)&&t.date.startsWith(S.ym)))C.putTx(S.ym,t.id,{deleted:true});
+    for(const f of [p.Mati,p.Wercia]){const a=S.cfg.accs.find(a=>a.id==f.acc);C.merge(C.H,{accsM:{[a.id]:{open:(a.open||0)+2000000}}})}
+    C.putTx(S.ym,'tshold',{type:'tr',amount:100000,date:T.day,acc:p.Wercia.acc,to:p.to,fixedId:p.Wercia.id,note:'robot dawny',deleted:false,ts:1});return p.to});
+  if(!to)return 'demo bez pary przelewów';await wait(500);
+  if(!await E(()=>/Zrobić z tego jeden cel/.test(document.getElementById('app').innerText)))return 'brak propozycji połączenia';
+  const join=async()=>{await E(to=>{joinShared(to)},to);await wait();await ok();await wait()};
+  await join();let g=await G();if(!g||g.w!==100000||g.n!==1||g.done)return 'po połączeniu: '+JSON.stringify(g);
+  if(await E(()=>S.cfg.fixed.some(f=>__g.ids.includes(f.id))||__g.ids.some(i=>MW_DEMO.store['households/main'].fixedM[i])))return 'stare pozycje zostały';
+  await undo();if(await G()||await E(()=>S.cfg.fixed.map(f=>f.id).join())!==fx0)return '„Cofnij” nie przywróciło dwóch przelewów';
+  await join();g=await G();const half=g.a/2;
+  /* first part: the suggested half from the person's account; then not ticked */
+  const pay=async(v,acc)=>{await E(()=>{payShared(__g.id)});await wait();const sug=await E(()=>document.getElementById('f_a').value);
+    await E(([v,acc])=>{if(v!=null)document.getElementById('f_a').value=v;document.getElementById('f_c').value=acc},[v,acc]);await ok();await wait();return sug};
+  const am=await E(()=>__g.accs.Mati),aw=await E(()=>__g.accs.Wercia),b0=await E(to=>T.bal(to),to);
+  const s1=await pay(null,am);if(!s1.startsWith(String(half/100)))return 'podpowiedź połowy: '+s1;g=await G();
+  if(g.m!==half||g.miss!==g.a-half-100000||g.done||await box()!=='false')return 'po pierwszej wpłacie: '+JSON.stringify(g);
+  const s2=await pay(null,aw);g=await G();if(!s2.startsWith(String((half-100000)/100))||!g.done||g.over||await box()!=='true')return `po dopłacie (${s2}): `+JSON.stringify(g);
+  await pay('300',am);g=await G();if(!g.done||g.over!==30000)return 'nadwyżka: '+JSON.stringify(g);
+  if(await E(to=>T.bal(to),to)!==b0+g.a-100000+30000)return 'saldo konta celu';
+  /* the old entry deleted → open again; „Cofnij” is not taken for a double payment */
+  await E(()=>T.Sh.delTx('tshold'));await wait(400);g=await G();if(g.done||g.miss!==70000||await box()!=='false')return 'po usunięciu wpłaty: '+JSON.stringify(g);
+  await undo();g=await G();if(!g.done)return '„Cofnij” nie przywróciło wpłaty';await E(()=>T.Sh.delTx('tshold'));await wait(400);
+  /* ＋: a plain transfer counts by itself, can be switched off; an edited one can be taken off the goal */
+  const plus=async(a,note,off)=>{await E(o=>T.add({type:'tr',...o,date:T.day}),{a,acc:aw,to,note});
+    await E(()=>document.getElementById('mto').dispatchEvent(new Event('change')));if(await E(()=>document.getElementById('mgoal').hidden))return 'brak pola celu';
+    if(off)await E(()=>document.getElementById('mgoal').click());await save();return E(n=>T.find(n)[0]?.fixedId||'',note)};
+  if(await plus('10','robot drobny')!=='')return 'mały przelew zaliczony sam';
+  if(await plus('200','robot bez celu',true)!=='')return 'odznaczony przelew zaliczony';
+  if(await plus('250','robot do celu')!==g.id)return 'przelew przez ＋ nie zaliczony';g=await G();if(g.miss!==45000)return 'po ＋: '+JSON.stringify(g);
+  await E(()=>openTx(T.find('robot do celu')[0].id));await wait();if(await E(()=>document.getElementById('mgoal').getAttribute('aria-pressed'))!=='true')return 'edycja: cel nie zaznaczony';
+  await E(()=>document.getElementById('mgoal').click());await save();if((await G()).miss!==70000)return 'zdjęcie z celu przy edycji';
+  await E(()=>{shLink(__g.id,T.find('robot do celu')[0].id)});await wait(400);const r=(await G()).miss===45000;await no();return r||'„Zalicz” nie działa'});
+
 /* 💾 „Pobierz kopię”: w pliku jest licznik „Czego używamy” razem z tym, co jeszcze nie było wysłane */
 await step('Kopia zawiera licznik użycia',async()=>E(async()=>{const U=await import('/js/usage.js');U.use('f:hide');
   const o=URL.createObjectURL;let b=null;URL.createObjectURL=x=>{b=x;return o.call(URL,x)};

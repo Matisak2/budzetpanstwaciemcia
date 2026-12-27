@@ -517,6 +517,20 @@ details.info .mini{background:var(--surface-2);border-radius:12px;padding:8px 10
 .coin.once .ck{border-color:#fb923c;background:#fed7aa;color:#9a3412}
 .coin.once[aria-pressed=false]{background:#fff;border-color:#f3dcc4;color:#a8a29e}
 .coin.once[aria-pressed=false] .ck{background:#fff;border-color:#d6d3d1}
+/* 👥 wspólny cel przelewów: Mati miętowy, Wercia różowy */
+.coin.shg{background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6}
+.coin.shg .ck{border-color:#a78bfa;background:#ddd6fe;color:#5b21b6}
+.coin.shg[aria-pressed=false]{background:#fff;border-color:#ddd6fe;color:#78716c}
+.coin.shg[aria-pressed=false] .ck{background:#fff;border-color:#d6d3d1}
+.shbar{display:flex;gap:2px;height:8px;margin:5px 0;border-radius:8px;background:rgb(15 23 42 / .07);overflow:hidden}
+.shbar i{display:block;height:100%;background:#c4b5fd}
+.shbar i.m{background:#86d9b4} .shbar i.w{background:#f9a8d4}
+.shok{color:#166534;font-weight:800}
+.shjoin{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#f5f3ff;border:1.5px solid #ddd6fe;font-size:13px}
+.shjoin span{flex:1;min-width:0} .shjoin .chip{margin:0;flex:none}
+.shlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.shrow{display:flex;align-items:center;gap:8px;padding:4px 12px;border-top:1px solid var(--line);font-size:13px}
+.shrow:first-child{border-top:0} .shrow .chip{margin:0} .shtx{flex:1;min-width:0;min-height:40px;text-align:left}
 .tx .coinl{font-size:12px;font-weight:700;color:#a16207;margin-top:2px}
 
 /* 🌍 currencies */

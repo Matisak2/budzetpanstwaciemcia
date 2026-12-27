@@ -5,7 +5,7 @@ import {isTreat,kotki,treatJoke} from './guide.js';
 import {CURS,catHue,pastel} from './data.js';
 import {addM} from './inv.js';
 import {ULGI,savedP,saveSplitP} from './today.js';
-import {cleanCat,liveOf,roundUp,subsMap,fixedMatch,yearMatch,ownerOf,balDrop,ONCE_MIN} from './logic.js';
+import {cleanCat,liveOf,roundUp,subsMap,fixedMatch,yearMatch,ownerOf,balDrop,ONCE_MIN,goalOfTx,goalStat} from './logic.js';
 import {$,esc,f2,isDate,ls,pg,pnum,rid,td,zl,money,curSym,addDays,plu,dmy} from './util.js';
 import {S,saveFixed,accWho,toast,ask,accCur,am,fxRate,stripFx,accOpts,H,DEBTS,w,merge,putTx,putTxs,liveById,guard,negStop,txOk} from './core.js';
 import {downloadBlob,fixedDupStop} from './actions.js';
@@ -26,7 +26,7 @@ export const refundsOf=id=>liveOf(S.tx).filter(x=>x.refundOf===id);
 const pickKind=()=>S.etype=='inc'&&!S.refEdit?'inc':'exp';
 
 export function setType(t){S.etype=t;$('mt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==t));
-  if(S.cfg){updCoin();updFx();updDebt();updProj();updX();updSave();renderPh()}
+  if(S.cfg){updGoal();updCoin();updFx();updDebt();updProj();updX();updSave();renderPh()}
   $('msWrap').hidden=t=='tr';$('mtoWrap').hidden=t!='tr';$('mwWrap').hidden=t=='tr';$('mcLab').textContent=t=='tr'?'Z konta':'Konto';
   const s=S.cfg&&subsMap(S.cfg)[$('ms').value];if(s&&s.cat.type!=pickKind())setMs('');
   if(t=='tr'&&SP.length){SP=[];renderSplit()}updSplit()}
@@ -59,6 +59,15 @@ export function updFx(){if(!S.cfg)return;const t=S.etype,cA=accCur($('mc').value
   if(card&&S.fxOpen){const a=calcAmt($('ma').value),b=calcAmt($('fxa').value);
     $('fxCardRate').textContent=a>0&&b>0?`💱 ${fxRate($('fxc').value,b,'PLN',a)} – dopiszę do notatki`:'„Kwota (zł)” to tyle, ile pobrał bank. Wpisz też kwotę w walucie – kurs policzę sam.'}}
 /* 💰 a transfer into / out of an account that collects money for paying off liabilities: how much of it is for which one */
+/* 👥 a transfer to the account of a shared goal: counts to the goal (link = fixedId) unless switched off. A new one is on by itself while the goal
+   is not full – but not small settling transfers (< 50 zł) or money from a shared account; an old one keeps what it has */
+const goalFor=()=>{const t=S.edit?liveById(S.edit):null;if(S.etype!='tr'||t?.roundOf||(t?.fixedId&&!goalOfTx(S.cfg,t)))return null;
+  return(S.cfg.fixed||[]).find(f=>f.goal&&f.to==$('mto').value&&f.to!=$('mc').value&&accCur($('mc').value)==accCur(f.to))||null};
+const goalOn=f=>{if(S.goalOn!=null)return S.goalOn;const t=S.edit?liveById(S.edit):null;if(t)return goalOfTx(S.cfg,t)?.id===f.id;
+  return calcAmt($('ma').value)>=5000&&ownerOf(S.cfg.accs.find(a=>a.id==$('mc').value))!='Wspólne'&&!goalStat(S.cfg,liveOf(S.tx),f,$('md').value.slice(0,7)).done};
+export function updGoal(){if(!S.cfg)return;const b=$('mgoal'),f=goalFor();b.hidden=!f;if(!f)return;const on=goalOn(f);
+  const st=goalStat(S.cfg,liveOf(S.tx).filter(t=>t.id!==S.edit),f,$('md').value.slice(0,7));b.setAttribute('aria-pressed',on);
+  b.innerHTML=`<span class="cn">👥</span><span class="ct"><b>Wspólny cel: ${esc(f.name)}</b><small>${on?'':'nie zaliczę · '}${st.done?'cel już pełny':`brakuje ${zl(st.miss)} z ${zl(st.amount)}`}</small></span><span class="ck">${on?'✓':''}</span>`}
 export let SV={mode:'',ids:'',auto:''};
 const saveDebtsOf=acc=>{const tx=liveOf(S.tx).filter(t=>t.id!==S.edit),own=(S.edit&&liveById(S.edit)?.save)||{};
   return acc?debtList('owe').filter(d=>d.saveAcc==acc).map(d=>({d,saved:savedP(d.id,tx),left:debtState(d).left})).filter(x=>x.left>0||x.saved>0||own[x.d.id]):[]};
@@ -192,7 +201,7 @@ export function openTx(id,pre){if(guard())return;SAVING=0;
   if(t&&t.ppk){ask({title:'🏦 '+(t.note||'Wpłata PPK'),text:`${accN(t.acc)}: ${am(t.amount,t.acc)} · ${dmy(t.date)}\nTa wpłata jest powiązana z pensją. Żeby ją zmienić, popraw pasek w 💼 Pensje (albo odznacz i odhacz pensję ponownie w 📌 Stałe).`,ok:'Usuń wpłatę',cancel:'Zamknij',danger:true}).then(r=>{if(r)delTx(id)});return}
   /* an entry of the old investment module (removed in 2026; only very old backups have them) – shown, can be deleted */
   if(t&&(t.type=='inv'||t.type=='invs')){ask({title:t.type=='inv'?'Zakup inwestycji':'Sprzedaż inwestycji',text:`${t.note} – ${zl(t.amount)}\nTo wpis ze starego modułu inwestycji. Dziś instrumenty prowadzi się w 📈 Oszczędnościach. Usunąć ten wpis?`,ok:'Usuń',cancel:'Zamknij',danger:true}).then(r=>{if(r)delTx(id)});return}
-  S.edit=t?id:null;S.refEdit=!!t?.refundOf;S.debtOpen=S.projOpen=false;S.autoSub=false;SP=[];
+  S.goalOn=null;S.edit=t?id:null;S.refEdit=!!t?.refundOf;S.debtOpen=S.projOpen=false;S.autoSub=false;SP=[];
   /* an entry of an account in the archive keeps showing it (with a note), instead of an empty field */
   const arch=S.cfg.accs.filter(a=>a.archived&&t&&(a.id===t.acc||a.id===t.to)),og=[...accOpts(),...(arch.length?[{group:'🗄️ Archiwum',items:arch.map(a=>[a.id,a.name+' (archiwum)'])}]:[])];
   const ao=og.map(g=>`<optgroup label="${esc(g.group)}">${g.items.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</optgroup>`).join('');$('mc').innerHTML=ao;$('mto').innerHTML=ao;
@@ -216,7 +225,7 @@ export function openTx(id,pre){if(guard())return;SAVING=0;
   if(!$('fxc').options.length)$('fxc').innerHTML=CURS.map(([c,n])=>`<option value="${c}">${c} – ${esc(n)}</option>`).join('');
   $('ma2').value=t?.amount2?f2(t.amount2):'';S.fxOpen=!!t?.fxCur;$('fxc').value=t?.fxCur||'EUR';$('fxa').value=t?.fxAmt?f2(t.fxAmt):'';
   if(!t&&pre?.fx&&[...$('fxc').options].some(o=>o.value==pre.fx.cur)){S.fxOpen=true;$('fxc').value=pre.fx.cur;$('fxa').value=f2(pre.fx.amount)}updFx();
-  SV={mode:'',ids:'',auto:t?'x':pre?.saveFor||''};$('msaveRows').innerHTML='';updSave();if(t?.save)$('msaveRows').querySelectorAll('input').forEach(i=>{const v=+t.save[i.dataset.sv]||0;if(v)i.value=f2(Math.abs(v))});updSaveHint();
+  SV={mode:'',ids:'',auto:t?'x':pre?.saveFor||''};$('msaveRows').innerHTML='';updSave();if(t?.save)$('msaveRows').querySelectorAll('input').forEach(i=>{const v=+t.save[i.dataset.sv]||0;if(v)i.value=f2(Math.abs(v))});updSaveHint();updGoal();
   const left=t&&t.type=='exp'?t.amount-refundsOf(t.id).reduce((a,x)=>a+x.amount,0):0;
   $('shRef').hidden=!(left>0);
   $('shTitle').textContent=t?(t.refundOf?'Edytuj zwrot':'Edytuj transakcję'):pre?.from&&!pre?.to?'Wypłata na konto bieżące':pre?.type=='tr'?'Wpłata':'Nowa transakcja';$('shDel').hidden=!t;$('shNext').hidden=!!t;
@@ -255,6 +264,7 @@ async function saveTx0(next){if(guard())return;
   if(two&&amount2<=0)return toast(`Podaj, ile wpłynie na drugie konto (${curSym(cB)})`,'bad');
   const fxAmt=type!='tr'&&cA=='PLN'&&S.fxOpen&&!S.refEdit?calcAmt($('fxa').value):0,fxCur=fxAmt>0?$('fxc').value:'';
   const auto=two?'💱 kurs '+fxRate(cA,amount,cB,amount2):fxCur?`💱 ${money(fxAmt,fxCur)} · kurs ${fxRate(fxCur,fxAmt,'PLN',amount)}`:'';
+  const gf=goalFor(),goal=gf&&goalOn(gf)?gf:null,goalHas=!!goal&&S.edit&&goalOfTx(S.cfg,liveById(S.edit))?.id===goal.id;
   let save=null;if(type=='tr'&&SV.mode){save={};const lim=SV.mode=='in'?(two?amount2:amount):amount;let sum=0;
     for(const i of $('msaveRows').querySelectorAll('input')){const v=calcAmt(i.value),x=SV.L.find(x=>x.d.id==i.dataset.sv);if(v<0)return toast('Kwota odkładania nie może być ujemna','bad');if(!v||!x)continue;
       if(SV.mode=='out'&&v>x.saved)return toast(`Na „${x.d.name}” odłożono tylko ${zl(x.saved)}`,'bad');save[x.d.id]=SV.mode=='in'?v:-v;sum+=v}
@@ -299,6 +309,8 @@ async function saveTx0(next){if(guard())return;
   const debt=type=='exp'&&!$('mdebtWrap').hidden?$('mdebt').value:'';if(debt)body.debt=debt;else if(old?.debt)body.debt='';
   if(debt&&S.debts[debt]&&!subsMap(S.cfg)[S.debts[debt].sub]&&body.sub)merge(doc(DEBTS(),debt),{sub:body.sub});
   if(old){for(const k of['fixedId','refundOf','split'])if(old[k])body[k]=old[k];body.by=old.by||'';body.ts=old.ts||body.ts;body.eby=S.who;body.eAt=Date.now()}
+  /* 👥 the shared goal: linked, or the link taken off (another account, switched off, no longer a transfer) */
+  if(goal)body.fixedId=goalHas?old.fixedId:goal.id;else if(goalOfTx(S.cfg,old))body.fixedId='';
   /* moved to another month = a new document there: it takes every other field of the entry (yearly expense, 🪙 drobne, payoff and its interest, slip, PPK, loans…) – in the same month the old fields stay anyway */
   if(old&&old.date.slice(0,7)!=date.slice(0,7)){const{id:_i,deleted:_d,moved:_m,dby:_b,dAt:_a,...rest}=old;for(const[k,v]of Object.entries(rest))if(!(k in body))body[k]=v;
     body.moved=false} // moved there and back: the old document of this month still says „moved” – without this, deleting it later hid it from 🗑️ Ostatnio usunięte
@@ -312,7 +324,7 @@ async function saveTx0(next){if(guard())return;
   if(ok&&coin)putTx(ym,'t'+rid(),{type:'tr',amount:coin.v,date,sub:'',acc:coin.r.from,to:coin.r.to,who:base.who,note:'🪙 drobne',roundOf:id,deleted:false,ts:Date.now()});
   const sm2=subsMap(S.cfg);if(ok&&!old&&kotki.mode=='lots'&&[body.sub,...parts.map(x=>x.sub)].some(x=>isTreat(sm2[x]?.name)))setTimeout(()=>toast(treatJoke(Math.floor(Date.now()/1000))),1900);
   if(ok&&debt&&S.debts[debt]?.mode=='bank'&&!old)setTimeout(()=>toast('Rata zapisana. Wpisz, ile zostało wg banku.','',{label:'✎ Pozostało',fn:()=>setDebtLeft(debt)}),1500);
-  if(ok&&next===true){openTx(null,{type:keep.type});$('mc').value=keep.acc;$('md').value=keep.date;$('mw').value=keep.who;updX()}
+  if(ok&&next===true){openTx(null,{type:keep.type});$('mc').value=keep.acc;$('md').value=keep.date;$('mw').value=keep.who;updX();updGoal()}
   if(ok)useTx(body,{old,parts:parts.length,coin,next:next===true});
   if(ok){const n=parts.length+1;const M=v=>money(v,cA);toast(old?'Zapisano zmiany':parts.length?`Dodano paragon ${M(amount)} (${n} ${plu(n,'pozycja','pozycje','pozycji')})${coin?' · 🪙 +'+M(coin.v):''}`:'Dodano '+M(amount)+(coin?' · 🪙 +'+M(coin.v):'')+(coinOut?' · 🪙 drobne pominięte – za mało na koncie':''));if(ym!=S.ym){S.ym=ym;render()}}}
 export async function delTx(id){if(guard())return;const t=liveById(id);if(!t)return;
@@ -355,7 +367,7 @@ $('pkClose').onclick=closePick;$('pick').onclick=e=>{if(e.target===$('pick'))clo
 $('mn').oninput=()=>{if(S.edit||S.etype=='tr'||($('ms').value&&!S.autoSub))return;const s=noteSub($('mn').value,pickKind());
   if(s){S.autoSub=true;setMs(s.id,'💡 podpowiedziane po notatce – stuknij, żeby zmienić')}else if(S.autoSub){S.autoSub=false;setMs('')}};
 $('ma').addEventListener('input',()=>updX());
-$('ma').oninput=()=>{const v=$('ma').value;$('maSum').textContent=/\d\s*[+\-−]\s*\d/.test(v)?'= '+am(calcAmt(v),$('mc').value):'';updSplit();updCoin();updFx();updSave()};
+$('ma').oninput=()=>{const v=$('ma').value;$('maSum').textContent=/\d\s*[+\-−]\s*\d/.test(v)?'= '+am(calcAmt(v),$('mc').value):'';updSplit();updCoin();updFx();updSave();updGoal()};
 $('mproj').onchange=()=>updProj();
 $('mwar').onchange=()=>{if($('mwar').value=='date'&&!$('mward').value)$('mward').value=addM($('md').value||td(),24);updX()};
 $('mulga').onchange=()=>updX();$('mulgaBtn').onclick=()=>{S.ulgaOpen=true;updX()};
@@ -372,9 +384,10 @@ $('phvClose').onclick=()=>{$('phv').hidden=true};$('phvSave').onclick=()=>savePh
 /* rarely needed: a liability and a project stay folded into small buttons at the bottom, unless the entry already has one */
 $('mdebtBtn').onclick=()=>{S.debtOpen=true;updDebt()};$('mdebt').onchange=()=>updDebtHint(true);$('mprojBtn').onclick=()=>{S.projOpen=true;updProj()};
 $('mulga').innerHTML='<option value="">— bez ulgi —</option>'+Object.entries(ULGI).map(([k,u])=>`<option value="${k}">${u.n}</option>`).join('');
-$('ma2').oninput=$('fxa').oninput=$('fxc').onchange=()=>updFx();$('mto').onchange=()=>{updFx();updSave()};
+$('ma2').oninput=$('fxa').oninput=$('fxc').onchange=()=>updFx();$('mto').onchange=()=>{updFx();updSave();updGoal()};
 $('fxBtn').onclick=()=>{S.fxOpen=true;updFx();$('fxa').focus()};
-$('md').onchange=()=>updCoin();
+$('md').onchange=()=>{updCoin();updGoal()};
+$('mgoal').onclick=()=>{const f=goalFor();if(f){S.goalOn=!goalOn(f);updGoal()}};
 $('rnd').onclick=()=>{S.coinOn=!S.coinOn;updCoin()};
 document.querySelectorAll('.cop').forEach(b=>{b.onpointerdown=b.onmousedown=e=>e.preventDefault();
   b.onclick=()=>{const el=$('ma');el.value=el.value.replace(/[+\-−\s]+$/,'')+b.dataset.op;el.focus();el.oninput()}});
