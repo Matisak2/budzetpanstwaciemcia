@@ -1,11 +1,14 @@
 // E-mails of Budżet M&W: the backup file (same format as ⚙️ „Pobierz kopię”) and a pastel summary of a month. Pure functions – easy to test.
 import {MN,MNG,zl,zl0,addMonths,daysIn,esc,plu,dmy} from '../js/util.js';
+import {readFileSync} from 'node:fs';
 import {shopsP,yearPlanOf,cushionP,actuals,agg,subsMap,cleanCat,savFlow,savIds,planOf,balance,anomalies,firstYm,backupDoc as backupOf} from '../js/logic.js';
 import {debtStateP} from '../js/today.js';
 import {catIcon} from '../js/art.js';
 export const APP='https://matisak2.github.io/budzetpanstwaciemcia/';
 /* the full backup – the app reads it back with ⚙️ „Wczytaj kopię” */
-export function backupDoc(D,now=new Date()){return backupOf({...D,tx:D.txAll},now,{auto:true})}
+/* the app version published now = CACHE in sw.js (the phones may still have the one before) */
+const appVer=()=>{try{return'v'+/budzet-mw-v(\d+)/.exec(readFileSync(new URL('../sw.js',import.meta.url),'utf8'))[1]}catch{return''}};
+export function backupDoc(D,now=new Date()){return backupOf({...D,tx:D.txAll,appVer:appVer()},now,{auto:true})}
 
 const OWN=['Mati','Wercia','Wspólne'];
 const isPln=a=>!a.cur||a.cur=='PLN';

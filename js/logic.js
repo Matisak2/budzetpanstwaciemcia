@@ -263,7 +263,9 @@ export const BACKUP_KEYS=['birth','closeM','reconM','checkIgnore','cascade','yea
 export function backupDoc(D,now=new Date(),extra={}){const h=D.hraw||{};
   return{format:'budzet-mw-2',exported:now.toISOString(),cfg:D.cfg,savTarget:D.savTarget??h.savTarget??0,
     ...Object.fromEntries(BACKUP_KEYS.map(k=>[k,h[k]??(k=='yearAcc'||k=='onceMig'?'':{})])),
-    tx:D.tx,plans:D.plans,inv:D.inv||{},goals:D.goals,slips:D.slips,hold:D.hold,debts:D.debts,...(D.usage?{usage:D.usage}:{}),...extra}}
+    tx:D.tx,plans:D.plans,inv:D.inv||{},goals:D.goals,slips:D.slips,hold:D.hold,debts:D.debts,...(D.usage?{usage:D.usage}:{}),
+    /* 📈 for statistics only – not loaded back: inflation y/y by month (the automat's GUS history) and the app version (vN) */
+    ...(D.market?.rates?.inflH?{inflH:D.market.rates.inflH}:{}),...(/^v\d+$/.test(D.appVer||'')?{app:D.appVer}:{}),...extra}}
 /* 📊 „Czego używamy” from a backup: only what is bigger (counts) or later (days) than now – a newer counter never goes back, and loading
    the same file twice adds nothing → {month:{c,d}} to merge */
 export function usageNewerP(cur,old){const out={};for(const[ym,m]of Object.entries(old||{})){if(!/^\d{4}-\d\d$/.test(ym))continue;

@@ -340,6 +340,7 @@ Audyt całego kodu 27.12 (Co nowego v92):
 - [x] `forecastP`: raty z 📌 Stałe (brak `id` długu), umowy `renew:'y'`, pensja minus potrącenia (`slipOf`), pensja z 1. przysłana wcześniej, wpisy z datą naprzód, wydatek roczny zapłacony wcześniej
 - [x] okres próbny (`onTrial` w `logic.js`) także w „nie starczy” (`shortP`) i „Czy starczy?” (`budMonth`)
 - [x] 🛍️ zwrot, 📟 licznik, ⏳ okres próbny w `todayItems` poza blokiem `checks` – automat dawał je tylko w poniedziałki
+- [x] inflacja (`inflH`) i wersja aplikacji (`app`) w kopii; raport miesięczny czyta inflację i licznik (Co nowego v94)
 - [x] licznik „Czego używamy” w kopii danych (`usage`, z aplikacji i z maila; Co nowego v93)
 - [x] spłata całości, nowe zobowiązanie i zapłata roczna: tylko konto w złotych
 - [ ] 🔸 październik (onceMig): Mati sprawdza w Rejestrze, czy duże zakupy z października mają 🔸 – dopiero potem usunąć kod migracji

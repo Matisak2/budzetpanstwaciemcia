@@ -33,6 +33,19 @@ const proj=(cfg.projs||[]).map(p=>({name:p.name,inBudget:p.inBudget!==false,kind
 /* category / position ids (c2, c2s0) → names in every cat / sub map of the summary, so the report reads „Jedzenie” instead of „c2” (przegląd 13.12) */
 const catN=Object.fromEntries(cfg.cats.map(c=>[c.id,c.name])),subN=Object.fromEntries(Object.values(sm).map(s=>[s.id,s.cat.name+' / '+s.name]));
 const named=(o,N)=>Object.fromEntries(Object.entries(o).map(([id,v])=>[N[id]||id,v]));
+/* 📊 „Czego używamy” (in the backup since 27.12.2026): the last 3 months per person, and what nobody opened in that time.
+   Names come from the text of js/usage.js – the module itself needs Firebase, so it can't be imported here; cards (k:) carry their own title */
+const useNames=Object.fromEntries([...readFileSync(new URL('../js/usage.js',import.meta.url),'utf8').matchAll(/\['([ef]:[\w-]+)','((?:[^'\\]|\\.)+)'\]/g)].map(m=>[m[1],m[2].replace(/\\'/g,"'")]));
+const usage=(U=>{const all=Object.keys(U||{}).sort();if(!all.length)return null;
+  const ms=[addMonths(ym,-2),addMonths(ym,-1),ym].filter(m=>U[m]),by={},seen=new Set(),ever=new Set();
+  for(const m of all)for(const L of Object.values(U[m].c||{}))for(const k of Object.keys(L))ever.add(k);
+  for(const m of ms)for(const[who,L]of Object.entries(U[m].c||{}))for(const[k,n]of Object.entries(L)){seen.add(k);const o=by[who]=by[who]||{},N=useNames[k]||k.slice(2);o[N]=(o[N]||0)+n}
+  for(const w of Object.keys(by))by[w]=Object.fromEntries(Object.entries(by[w]).sort((a,b)=>b[1]-a[1]));
+  const days=all.flatMap(m=>Object.values(U[m].d||{}).flatMap(Object.values)).sort();
+  return{firstDay:days[0]||'',months:ms,byPerson:by,
+    neverOpened:Object.keys(useNames).filter(k=>!ever.has(k)).map(k=>useNames[k]),notLately:[...ever].filter(k=>!seen.has(k)).map(k=>useNames[k]||k.slice(2))}})(B.usage);
+/* 📈 inflation y/y (%), up to 13 months back; GUS gives a month about the 15th of the next one, so the closed month may be missing */
+const inflation=Object.fromEntries(Object.entries(B.inflH||{}).filter(([m])=>m<=ym&&m>=addMonths(ym,-12)).sort());
 const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k=='s'||k=='c'?(v?.name??v):(k=='cat'||k=='sub')&&v&&typeof v=='object'&&!Array.isArray(v)?named(v,k=='cat'?catN:subN):v));
 console.log(JSON.stringify({month:ym,newMonth:nym,backupExported:B.exported,entriesTotal:tx.length,firstMonth:months[0],
   summary:strip(st),positions,newMonthPlan:{exp:zl(Object.values(sm).filter(s=>s.cat.type=='exp').reduce((a,s)=>a+(pl[nym][s.id]||0),0)),inc:zl(incPlan)},
@@ -41,4 +54,4 @@ console.log(JSON.stringify({month:ym,newMonth:nym,backupExported:B.exported,entr
   debts:Object.entries(B.debts||{}).filter(([,d])=>!d.deleted).map(([id,d])=>({name:d.name,dir:d.dir,start:zl(d.start||0),
     left:zl(debtStateP({id,...d},tx,end).left),rate:d.rate||0,until:d.until||''})).filter(d=>d.left>0),
   goals:Object.values(B.goals||{}).filter(g=>!g.deleted).map(g=>({name:g.name,target:zl(g.target||0),saved:zl(g.alloc??g.saved??0)})),
-  projects:proj,accounts,entries},null,1));
+  projects:proj,accounts,appVersion:B.app||'',inflation,usage,entries},null,1));

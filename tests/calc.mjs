@@ -9,7 +9,7 @@ import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,
 import fs from 'node:fs';
 import {greeting} from '../js/guide.js';
 import {factOfDay,FACTS} from '../js/facts.js';
-import {monthStats,summaryHtml,summaryText} from '../scripts/mail-lib.mjs';
+import {monthStats,summaryHtml,summaryText,backupDoc as mailBackup} from '../scripts/mail-lib.mjs';
 import {pushSlot,mailPlan,marketDay} from '../scripts/when-lib.mjs';
 import {dropJumps,eomFix,keepPrev,parseStooqHist,parseYahooHist} from '../scripts/market-lib.mjs';
 import {allocP,clsOf,etfOf,etfCur,etfDup,guessCls,etfCheck,realP,assetOldP,assetShare,planP,bandOf,jointPlan,crisisP,devP,diagP,ankList,ankDone,ANK,whereP,wrapCompare,ikzeRank,taxOf,bondAfter,bondPickP,fillP,pickEtf,unitsP,tranchesP,adviceDoneP,crisesP,pensionNet,retireP,homeP,rentP,buyCheckP,costsP,rataOf,thermoP,advRemindP,sandP,sandCheckP,wishHitP} from '../js/advisor.js';
@@ -1191,6 +1191,9 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   const old={'2026-11':{c:{Wercia:{'e:tx':4}},d:{Wercia:{'e:tx':'2026-11-05'}}},'2026-12':{c:{Mati:{'e:dash':7,'e:tx':5}},d:{Mati:{'e:dash':'2026-12-10','e:tx':'2026-12-03'}}}};
   eq('Licznik z kopii – tylko większe liczby i późniejsze dni',usageNewerP(now,old),{'2026-11':old['2026-11'],'2026-12':{c:{Mati:{'e:tx':5}},d:{Mati:{'e:tx':'2026-12-03'}}}});
   eq('Licznik z kopii – drugi raz nic nie dodaje',usageNewerP(old,old),{});eq('Stara kopia bez licznika',usageNewerP(now,undefined),{});
-  eq('Kopia automatu zawiera licznik',backupDoc({cfg:{},tx:[],usage:old}).usage,old)}
+  eq('Kopia – licznik',backupDoc({cfg:{},tx:[],usage:old}).usage,old);
+  const M=mailBackup({cfg:{},txAll:[],usage:old,market:{rates:{inflH:{'2026-11':2.9}}}});
+  eq('Kopia z maila – licznik, inflacja, wersja',[M.usage,M.inflH,/^v\d+$/.test(M.app)],[old,{'2026-11':2.9},true]);
+  const N=backupDoc({cfg:{},tx:[],appVer:'—'});eq('Kopia bez danych z automatu i bez wersji',['usage','inflH','app'].filter(k=>k in N),[])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

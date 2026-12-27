@@ -24,6 +24,8 @@ Raport przychodzi do Matiego i Werci jako mail z Gmaila Matiego. Ustalenia Matie
 - Co jest w wyniku:
   - `summary` – te same obliczenia co aplikacja i mail z podsumowaniem; **kwoty w groszach**; kategorie (`cat`) i pozycje (`sub`, „Kategoria / Pozycja”) są już po nazwach,
   - pozostałe pola – **kwoty w złotych**: `positions` (każda pozycja miesiąc po miesiącu + plany), `newMonthPlan`, `accounts` (salda na początek i koniec M), `entries` (wszystkie wpisy M), `fixed`, `yearly`, `debts` (tylko niespłacone: `left` = ile zostało na koniec M, `rate` = oprocentowanie), `goals`, `projects`.
+- `inflation` – inflacja rok do roku w % (`RRRR-MM: %`, GUS). Za M zwykle jeszcze jej nie ma (GUS podaje ok. 15. dnia następnego miesiąca) – weź ostatnią i napisz, z którego jest miesiąca.
+- `usage` – licznik „📊 Czego używamy” (`null` w starszych kopiach): `byPerson` = ile razy w ostatnich 3 miesiącach, `neverOpened` = nikt nigdy nie otworzył, `notLately` = kiedyś tak, ostatnio nie, `firstDay` = od kiedy liczy. `appVersion` = wersja aplikacji.
 - `offBudget:true` = projekt poza budżetem (np. wyjazd) albo „🤝 Za kogoś”. Pokaż osobno, nie wliczaj do budżetu.
 - `once:true` (po etapie Y2) = 🔸 jednorazowe. Liczy się do miesiąca, ale nie do porównań i średnich. Wypisz je osobno.
 - **Poprzedni raport:** znajdź w Gmailu `in:sent subject:"Raport miesięczny"` (najnowszy przed M) i przeczytaj jego rady oraz limity. Sekcja 7 je rozlicza.
@@ -44,6 +46,7 @@ Ton bezpośredni, ale życzliwy: nazywaj rzeczy po imieniu („to jest dług, kt
   - poduszki bezpieczeństwa (`summary.cushion` = ile miesięcy wydatków) na tle wpłat na IKE/IKZE,
   - nierówności Mati ↔ Wercia (fakty, bez wytykania),
   - wpisów źle przypisanych do kategorii.
+- **Inflacja (`inflation`):** to zmiana rok do roku, więc porównuj ją tylko z wydatkami i pensjami sprzed roku. Gdy nie ma jeszcze danych sprzed roku, nie wyciągaj z niej wniosków.
 - **Wyliczaj efekt roczny rad** („~640 zł rocznie”).
 
 ## Krok 4 – mail
@@ -62,6 +65,7 @@ Ton bezpośredni, ale życzliwy: nazywaj rzeczy po imieniu („to jest dług, kt
   6. **🧭 Co zrobić – 3–5 kroków** – z efektem rocznym.
   7. **🔁 Czy zeszłe rady zadziałały** – każda rada i limit z poprzedniego raportu: ✅ / ⚠️ / ❌ z liczbą.
   8. **💡 Co warto dodać do aplikacji** – 1–3 pomysły wynikające z danych, oznaczone „do decyzji Matiego”. Nie powtarzaj pomysłów z poprzednich raportów ani tego, co już jest w `PLAN.md` / `PLAN-archiwum.md` (sprawdź `grep`).
+     Gdy `usage.firstDay` jest sprzed co najmniej 2 miesięcy: podpowiedz też 1–2 rzeczy do schowania albo uproszczenia z `neverOpened` / `notLately`. Najpierw sprawdź w `NEWS` (`js/help.js`) i `git log`, czy funkcja nie jest nowa, i pomiń rzeczy rzadkie z natury (podsumowanie roku, PIT, wczytanie kopii, instrukcje).
 - Kwoty po polsku: spacja tysięcy, „zł”, bez groszy (chyba że < 100 zł).
 - Długość: tyle, żeby przeczytać w 3–4 minuty na telefonie.
 
