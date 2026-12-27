@@ -13,7 +13,7 @@ import {incs,incById,gr,openSlip,saveInc,slipOfTx,slipDrop,slipBack,slipTaken} f
 import {saveYear} from './savings.js';
 import {debtList,debtState} from './debts.js';
 import {accN,render,goTab} from './app.js';
-import {use} from './usage.js';
+import {use,usageAll,usageBack} from './usage.js';
 
 /* ---------- budget / accounts actions ---------- */
 export function setPlan(sid,v){if(guard())return;const ym=S.ym,val=pg(v);
@@ -421,7 +421,8 @@ async function removeSavAcc(id){const mv=await reassignAcc(S.cfg.accs.find(x=>x.
 /* ---------- backup ---------- */
 export async function exportJson(withPhotos){if(!S.cfg)return;use('f:backup');let receipts;
   if(withPhotos===true){toast('Zbieram zdjęcia…');try{receipts={};(await getDocs(RCPT())).docs.forEach(d=>receipts[d.id]=d.data())}catch(e){err(e);return toast('Nie udało się pobrać zdjęć – spróbuj przy dobrym internecie','bad')}}
-  const data=JSON.stringify(backupDoc(S,new Date(),receipts?{receipts}:{}),null,receipts?0:1);
+  const usage=await usageAll();
+  const data=JSON.stringify(backupDoc(S,new Date(),{...(usage?{usage}:{}),...(receipts?{receipts}:{})}),null,receipts?0:1);
   const name=(receipts?'budzet-kopia-ze-zdjeciami-':'budzet-kopia-')+td()+'.json',blob=new Blob([data],{type:'application/json'});
   const file=typeof File=='function'?new File([blob],name,{type:'application/json'}):null;
   const mobile=matchMedia('(pointer:coarse)').matches;
@@ -485,7 +486,7 @@ export async function importFile(file){if(guard())return;let o;
   const n=isNew?o.tx.filter(t=>!t.deleted).length:o.transactions.length;
   if(!await ask({title:'Wczytać kopię?',text:`Znaleziono ${n} transakcji.\n${isNew?'Konta, pozycje budżetu i opłaty stałe zostaną zastąpione tymi z kopii. Transakcje o tym samym numerze zostaną nadpisane, reszta zostaje.':'Brakujące konta i pozycje zostaną dopisane. Transakcje, które już są (także usunięte), zostaną pominięte; plany i salda początkowe – tylko tam, gdzie ich jeszcze nie ma.'}`,ok:'Wczytaj'}))return;
   toast('Wczytywanie…');
-  try{let ok,nNew=null;
+  try{let ok,nNew=null,useOk=true;
     if(isNew){S.cfg=clone(o.cfg);S.cfg.fixed=S.cfg.fixed||[];S.cfg.round=S.cfg.round||[];S.cfg.incs=S.cfg.incs||[];S.cfg.years=S.cfg.years||[];S.cfg.projs=S.cfg.projs||[];S.cfg.rems=S.cfg.rems||[];if(o.savTarget!=null)S.savTarget=o.savTarget;await saveCfg();for(const k of BACKUP_KEYS){const v=o[k];if(typeof v=='string'?v:v&&typeof v=='object'&&Object.keys(v).length){S.hraw={...S.hraw,[k]:typeof v=='object'?{...(S.hraw?.[k]||{}),...v}:v};merge(H,{[k]:v})}}
       ok=await writeTxs(o.tx.filter(t=>isDate(t.date)).map(t=>{const{id,...b}=t;return[id||('t'+rid()),b]}));
       ok=(await writePlans(o.plans||{}))&&ok;
@@ -494,6 +495,7 @@ export async function importFile(file){if(guard())return;let o;
       for(const[ym,sl]of Object.entries(o.slips||{}))merge(doc(SLIPS(),ym),{s:sl});
       for(const[id,x]of Object.entries(o.hold||{}))merge(doc(HOLD(),id),x);
       for(const[id,x]of Object.entries(o.debts||{}))merge(doc(DEBTS(),id),x);
+      useOk=await usageBack(o.usage);
       if(o.receipts&&typeof o.receipts=='object'){let n=0,b=0;for(const[id,r]of Object.entries(o.receipts)){if(!r?.data)continue;await setDoc(doc(RCPT(),id),r).catch(err);phCache.set(id,r)}
         try{(await getDocs(RCPT())).docs.forEach(d=>{n++;b+=+d.data().size||0})}catch(e){}merge(RMETA(),{n,bytes:b})}}
     else{const sm={},am={};S.cfg.cats.forEach(c=>c.subs.forEach(s=>sm[s.name]=s.id));S.cfg.accs.forEach(a=>am[a.name]=a.id);
@@ -509,7 +511,7 @@ export async function importFile(file){if(guard())return;let o;
       const pp=o.plansByYear||{[String(new Date().getFullYear())]:o.plans||{}},pm={};
       Object.keys(pp).forEach(y=>Object.keys(pp[y]||{}).forEach(m=>{const d={};Object.entries(pp[y][m]||{}).forEach(([nm,v])=>{if(sm[nm]&&v)d[sm[nm]]=Math.round(v*100)});const k=y+'-'+p2(+m+1);pm[k]=Object.fromEntries(Object.entries(d).filter(([sid])=>S.plans?.[k]?.[sid]==null))}));/* pozycja, która ma już plan, zostaje (audyt 2) */
       ok=(await writePlans(pm))&&ok}
-    toast(nNew===null?`Wczytano ${n} transakcji`:nNew?`Wczytano ${nNew} ${plu(nNew,'nową transakcję','nowe transakcje','nowych transakcji')}`:'Te transakcje już są – nic nowego')}
+    toast(nNew===null?`Wczytano ${n} transakcji`+(useOk?'':' – licznik „Czego używamy” pominięty (brak internetu)'):nNew?`Wczytano ${nNew} ${plu(nNew,'nową transakcję','nowe transakcje','nowych transakcji')}`:'Te transakcje już są – nic nowego')}
   catch(e){err(e);toast('Błąd wczytywania: '+(e.message||e),'bad')}}
 
 /* ---------- register search & filters ---------- */

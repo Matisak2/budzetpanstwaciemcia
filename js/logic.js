@@ -263,7 +263,14 @@ export const BACKUP_KEYS=['birth','closeM','reconM','checkIgnore','cascade','yea
 export function backupDoc(D,now=new Date(),extra={}){const h=D.hraw||{};
   return{format:'budzet-mw-2',exported:now.toISOString(),cfg:D.cfg,savTarget:D.savTarget??h.savTarget??0,
     ...Object.fromEntries(BACKUP_KEYS.map(k=>[k,h[k]??(k=='yearAcc'||k=='onceMig'?'':{})])),
-    tx:D.tx,plans:D.plans,inv:D.inv||{},goals:D.goals,slips:D.slips,hold:D.hold,debts:D.debts,...extra}}
+    tx:D.tx,plans:D.plans,inv:D.inv||{},goals:D.goals,slips:D.slips,hold:D.hold,debts:D.debts,...(D.usage?{usage:D.usage}:{}),...extra}}
+/* 📊 „Czego używamy” from a backup: only what is bigger (counts) or later (days) than now – a newer counter never goes back, and loading
+   the same file twice adds nothing → {month:{c,d}} to merge */
+export function usageNewerP(cur,old){const out={};for(const[ym,m]of Object.entries(old||{})){if(!/^\d{4}-\d\d$/.test(ym))continue;
+    for(const f of ['c','d'])for(const[who,L]of Object.entries(m?.[f]||{}))for(const[k,v]of Object.entries(L||{})){
+      const now=cur?.[ym]?.[f]?.[who]?.[k];if(now!=null&&!(v>now))continue;
+      const M=out[ym]=out[ym]||{},F=M[f]=M[f]||{};(F[who]=F[who]||{})[k]=v}}
+  return out}
 /* 📅 the same month a year earlier (Analiza → Miesiąc „Rok temu”): income, spending, put aside and the 3 categories that changed most;
    a month that still lasts (today in ym) is compared up to the same day; null = no entries a year ago */
 export function yearAgoP(cfg,tx,ym,today){const yym=addMonths(ym,-12),live=today.slice(0,7)==ym,day=live?(+today.slice(8)==daysIn(ym)?daysIn(yym):Math.min(+today.slice(8),daysIn(yym))):null; // the last day of the month = the whole month a year ago (28.02 → also 29.02)

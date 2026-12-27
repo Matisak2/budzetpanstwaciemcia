@@ -3,7 +3,7 @@
 import {suggest,calcNet,totals,fromNet,youngUntil,youngLeft,baseOf,jdgZus} from '../js/pay.js';
 import {bondFee,marketQuote,holdAt,instDiffP,intOf,intRate,penceFix,bondLotValue,position,bondYears,instValue,limitOf,fireMonths,intCalc,intPeriod,intMonthly} from '../js/inv.js';
 import {forecastP,meterStatP,meterDueP,retP,trialP,priceUpP,rentTaxRaw,saveSplitP,envFillP,automatStale,debtStateP,rataP,recurringP,savedP,todayItems,todayRank,typedToday,checksP,payDateP,closeWinP,closeYmP,salaryTxP,maturitiesP,pitSummaryP,yearPayP,closeDueP,closeStateP,paydayP,payPatternP,nextCloseP,shortP} from '../js/today.js';
-import {petCostP,dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP} from '../js/logic.js';
+import {petCostP,dueAlerts,aggTot,untilOf,findSumP,offBud,forOpenP,shopsP,cushionP,BACKUP_KEYS,yearPlanOf,avgActuals,anomalies,yearLastFor,balance,balDrop,actuals,agg,roundUp,status,savFlow,savIds,planOf,yearDueIn,fixedMatch,fixedTwin,yearMatch,yearDueNear,fixedPlanGap,upToDay,fixedWho,seenBy,yearAgoP,subsReviewP,ytdSpanP,payAuto,payOf,payShare,personBudP,usageNewerP,backupDoc} from '../js/logic.js';
 import {yearStats} from '../js/report.js';
 import {pg,pnum,zl,zl0,fmtN,priv,money,addDays,addMonths,daysIn,plDay,plHoliday,payAmt} from '../js/util.js';
 import fs from 'node:fs';
@@ -1186,5 +1186,11 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   const L=todayItems({cfg:{...A(),fixed:[F({day:20,trial:'2026-06-17'})]},tx:[X('b','2026-06-03',30000,{note:'Buty',ret:'2026-06-17'})],slips:{},hold:{},debts:{},market:{},
     backup:{at:new Date(t0+'T12:00:00').getTime()},hraw:{meterM:{m:{name:'Prąd',unit:'kWh',day:15,r:{}}}}},{today:t0,checks:false}).filter(x=>['trial','ret','meter'].includes(x.k));
   eq('Na dziś – powiadomienia w swoim dniu, nie tylko w poniedziałek',L.map(x=>[x.k,!!x.quiet]).sort(),[['meter',false],['ret',false],['trial',false]])}
+/* ---------- 📊 licznik użycia w kopii ---------- */
+{const now={'2026-12':{c:{Mati:{'e:dash':10,'e:tx':2}},d:{Mati:{'e:dash':'2026-12-20','e:tx':'2026-12-01'}}}};
+  const old={'2026-11':{c:{Wercia:{'e:tx':4}},d:{Wercia:{'e:tx':'2026-11-05'}}},'2026-12':{c:{Mati:{'e:dash':7,'e:tx':5}},d:{Mati:{'e:dash':'2026-12-10','e:tx':'2026-12-03'}}}};
+  eq('Licznik z kopii – tylko większe liczby i późniejsze dni',usageNewerP(now,old),{'2026-11':old['2026-11'],'2026-12':{c:{Mati:{'e:tx':5}},d:{Mati:{'e:tx':'2026-12-03'}}}});
+  eq('Licznik z kopii – drugi raz nic nie dodaje',usageNewerP(old,old),{});eq('Stara kopia bez licznika',usageNewerP(now,undefined),{});
+  eq('Kopia automatu zawiera licznik',backupDoc({cfg:{},tx:[],usage:old}).usage,old)}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

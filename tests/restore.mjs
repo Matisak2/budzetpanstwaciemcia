@@ -28,7 +28,7 @@ if(!file||file=='--demo'){const{ctx,p}=await page(false);
   const b=await p.evaluate(async()=>{const{backupDoc}=await import('/js/logic.js');const a=S.cfg.accs.find(a=>a.grp=='sav')||S.cfg.accs[0];
     S.hraw={...S.hraw,checkIgnore:{'rec:Netflix':true,'pit:2026:Mati':true},cascade:{Mati:{buf:30000,to:a.id}},yearAcc:a.id,macro:{infl:4.2,inflAt:'2026-10-01'},limits:{2026:{ike:2804000,ikze:1121600,ikzeB:1682400}},limitsSeen:{2026:'x'},
       birth:{Mati:'1995-05-12',Wercia:'1996-07-01'},closeM:{'2026-09':{steps:{plan:{by:'Mati',at:1}}}},reconM:{[a.id]:'2026-10-01'},payM:{'2026-11':{x1:'Mati',x2:60}},assetCls:{uz:{name:'Zegarki',icon:'⌚',grp:'alt',risk:'high',hue:200,o:0}},assetM:{as1:{name:'Działka',cls:'r_land',value:5000000,valAt:'2026-01-10',owner:'Wspólne',mp:60,every:24,o:0,deleted:false}},advM:{Mati:{ank:{q42:'gt20',q44:'0.25'},plan:{g:{stock:50,gold:10,cash:0,bond:40},at:1}}},advW:{ank:{q17:'6'},showW:true},advLog:{av1:{at:1,who:'Mati',amt:500000,rows:[],buys:[],deleted:false}},advSand:{sw1:{name:'Nvidia',ticker:'NVDA.US',amt:200000,kind:'single',region:'usa',why:'test',sell:'',target:100,at:1,deleted:false}}};
-    return backupDoc(S)});
+    return backupDoc(S,new Date(),{usage:{'2026-10':{c:{Mati:{'e:dash':5},Wercia:{'k:Mati ↔ Wercia':2}},d:{Mati:{'e:dash':'2026-10-03'},Wercia:{'k:Mati ↔ Wercia':'2026-10-04'}}}}})});
   file=path.join(OUT,'demo-kopia.json');fs.writeFileSync(file,JSON.stringify(b));await ctx.close()}
 let raw=fs.readFileSync(file);if(raw[0]==0x1f&&raw[1]==0x8b)raw=zlib.gunzipSync(raw);const B=JSON.parse(raw.toString('utf8'));
 
@@ -48,6 +48,9 @@ const R=await p.evaluate(async B=>{const{balance,liveOf,BACKUP_KEYS}=await impor
   const map=(k,a,b)=>{let d=0;for(const[id,v]of Object.entries(a||{}))if(J(v)!==J((b||{})[id]))d++;if(d)deep[k]=d};
   map('plans',B.plans,S.plans);map('slips',B.slips,S.slips);map('debts',B.debts,S.debts);map('hold',B.hold,S.hold);
   map('goals',Object.fromEntries(Object.entries(B.goals||{}).filter(([,g])=>!g.deleted)),S.goals);
+  /* 📊 the counter (old files without it – nothing to compare): nothing lower than in the file */
+  if(B.usage){const{usageAll}=await import('/js/usage.js'),{usageNewerP}=await import('/js/logic.js');
+    const d=Object.keys(usageNewerP(await usageAll(),B.usage)).length;if(d)deep.usage=d}
   const n=o=>Object.keys(o||{}).length,live=o=>Object.values(o||{}).filter(x=>!x.deleted).length,subs=c=>c.cats.reduce((a,k)=>a+k.subs.length,0);
   const bTx=liveOf(bt.map(t=>({...t}))),sTx=liveOf(S.tx);let bal=0;for(const a of B.cfg.accs)if(balance(B.cfg,bTx,a.id,'9999-99-99')!==balance(S.cfg,sTx,a.id,'9999-99-99'))bal++;
   return{tx:bt.length,txApp:S.tx.length,miss,diff,acc:[B.cfg.accs.length,S.cfg.accs.length],subs:[subs(B.cfg),subs(S.cfg)],fixed:[(B.cfg.fixed||[]).length,(S.cfg.fixed||[]).length],

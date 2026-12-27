@@ -185,6 +185,13 @@ await step('Czego używamy – karty w katalogu',async()=>E(async()=>{const U=aw
   for(const f of [()=>goTab('dash'),()=>goTab('sav'),()=>goTab('acc'),()=>goTab('ana'),()=>{goTab('ana');setAna('y')},()=>goTab('fix')]){f();await wait(250);look()}
   return !miss.size||'brak w katalogu: '+[...miss].join(', ')}));
 
+/* 💾 „Pobierz kopię”: w pliku jest licznik „Czego używamy” razem z tym, co jeszcze nie było wysłane */
+await step('Kopia zawiera licznik użycia',async()=>E(async()=>{const U=await import('/js/usage.js');U.use('f:hide');
+  const o=URL.createObjectURL;let b=null;URL.createObjectURL=x=>{b=x;return o.call(URL,x)};
+  try{await exportJson()}finally{URL.createObjectURL=o}
+  if(!b)return 'brak pliku';const f=JSON.parse(await b.text()),n=Object.values(f.usage||{}).reduce((a,m)=>a+(m.c?.[S.who]?.['f:hide']||0),0);
+  return n>=1||'brak licznika w kopii'}));
+
 /* 🤝 za kogoś (Mati 27.11): zakup dla Taty – saldo w dół, budżet bez zmian; zwrot 200 zł za 150 zł → 150 zwrot poza budżetem + 50 zł prezent
    (przychód); drugi zakup „Nie odda – wlicz do budżetu” → wydatek wchodzi do budżetu */
 await step('Za kogoś – zakup, zwrot z nadwyżką, wliczenie do budżetu',async()=>{

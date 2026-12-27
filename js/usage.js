@@ -1,9 +1,10 @@
 /* Budżet M&W – 📊 „Czego używamy”: a quiet counter of opened screens, used features and cards seen on the screen (≥ 2 s), per person.
    Only to Your own Firebase: households/main/usage/{YYYY-MM} → {c:{osoba:{klucz:liczba}}, d:{osoba:{klucz:'YYYY-MM-DD'}}} (increment, written in batches
-   every ~2 minutes and when the app goes to the background). Not in the backup copy – it is a statistic, not your data. In the demo it stays in the guest's browser.
+   every ~2 minutes and when the app goes to the background). In the backup copy since 27.12 (usageAll / usageBack). In the demo it stays in the guest's browser.
    Keys: e: = a screen, f: = a feature, k: = a card (its title). The view: ⚙️ → 📖 Pomoc → „📊 Czego używamy”. */
 import {doc,collection,getDocs,increment} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {$,esc,td,dmy,addMonths,ls} from './util.js';
+import {usageNewerP} from './logic.js';
 import {S,H,merge} from './core.js';
 
 /* everything the counter knows – so that what nobody opens shows up as „nieużywane” too */
@@ -30,6 +31,16 @@ export function use(k){if(!k||!S.who)return;buf[k]=(buf[k]||0)+1;bufD[k]=td();if
 function flushUsage(){clearTimeout(timer);timer=0;const who=S.who,keys=Object.keys(buf);if(!who||!keys.length)return;
   const c={},d={};for(const k of keys){c[k]=increment(buf[k]);d[k]=bufD[k]}buf={};bufD={};
   merge(doc(collection(H,'usage'),td().slice(0,7)),{c:{[who]:c},d:{[who]:d}})}
+const USE=()=>collection(H,'usage');
+/* 💾 for the backup file: all months; at most 3 s – a slow connection must not hold the copy up (then null = the copy without the counter) */
+export async function usageAll(){flushUsage();
+  try{const s=await Promise.race([getDocs(USE()),new Promise(r=>setTimeout(r,3000,null))]);
+    return s&&Object.fromEntries(s.docs.map(x=>[x.id,x.data()]))}catch(e){console.error(e);return null}}
+/* „Wczytaj kopię”: false = not compared with the server (no internet), so nothing was written */
+export async function usageBack(old){if(!old||typeof old!='object')return true;flushUsage();
+  try{const s=await getDocs(USE());if(s.metadata?.fromCache)return false;
+    const cur=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));
+    for(const[ym,x]of Object.entries(usageNewerP(cur,old)))merge(doc(USE(),ym),x);return true}catch(e){console.error(e);return false}}
 /* the screen now shown (called after every render) – counted when it changes */
 export function useScreen(){const t=S.tab;let k=t=='dash'?(S.close?'e:close':S.proj?'e:proj':'e:dash'):t=='tx'?'e:tx':t=='fix'?(S.fixSub=='pay'?(S.payView=='y'?'e:payy':'e:pay'):S.fixSub=='year'||S.fixSub=='rem'?'e:year':'e:fix')
     :t=='sav'?(S.values?'e:values':S.instAcc?'e:inst':S.adv=='ank'?'e:ank':S.adv=='plan'?'e:plan':S.adv=='where'?'e:where':S.adv=='goals'?'e:goals':S.adv=='sand'?'e:sand':S.sub=='all'?'e:sav':'e:savp'):t=='acc'?(S.recon?'e:recon':S.accView=='owe'?'e:owe':S.accView=='lent'?'e:lent':'e:acc')
@@ -61,7 +72,7 @@ export async function openUsage(){use('f:usage');flushUsage();const d=$('dlg');$
   $('dlgBody').innerHTML=`<h2>📊 Czego używamy</h2><p class="dtext">${first?`Liczę od ${first.slice(5)}.${first.slice(0,4)}. Poniżej ostatnie 3 miesiące. Po 2–3 miesiącach będzie widać, co warto uprościć albo usunąć.`:'Licznik dopiero zaczął – zajrzyjcie tu za kilka tygodni.'}</p>
     <div class="usage">${used.length?`<div class="h2">Najczęściej</div>${used.map(row).join('')}`:''}
     ${unused.length?`<div class="h2">Nieużywane od 3 miesięcy</div>${unused.map(([g,L])=>`<div class="mini" style="font-weight:800;margin-top:6px">${esc(g)}</div>${L.map(k=>`<div class="r1 urow off"><span>${esc(lab(k))}</span><small class="mini">${last[k]?'ostatnio '+dmy(last[k]):'jeszcze nigdy'}</small></div>`).join('')}`).join('')}`:''}</div>
-    <div class="mini">Liczby zapisują się tylko w Waszym Firebase. Kopia danych ich nie zawiera.</div>
+    <div class="mini">Liczby zapisują się tylko w Waszym Firebase i w kopii danych.</div>
     <div class="g2" style="grid-template-columns:1fr"><button class="btn primary" id="usOk">Zamknij</button></div>`;
   $('usOk').onclick=()=>{d.hidden=true};d.onclick=e=>{if(e.target===d)d.hidden=true}}
 /* event wiring – app.js calls it once at start */
