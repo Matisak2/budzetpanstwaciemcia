@@ -137,6 +137,7 @@ export async function editDebt(id,dir){if(guard())return;const d0=id?S.debts[id]
   const r=await ask({title:d0?(owe?'Zobowiązanie':'Należność'):(owe?'Nowe zobowiązanie':'Pożyczyliśmy komuś'),fields:f,ok:d0?'Zapisz':'Dodaj',alt:d0?'Usuń':null});
   if(!r)return;if(r=='alt'){if(!await ask({title:'Usunąć?',text:d0.name+'\nWpisy w rejestrze zostaną.',ok:'Usuń',danger:true}))return;merge(doc(DEBTS(),id),{deleted:true});return toast('Usunięto: '+d0.name,'',{label:'Cofnij',fn:()=>merge(doc(DEBTS(),id),{deleted:false})})} // the entries stay, so „Cofnij” brings it back whole
   const start=gr(r.a);if(!r.n.trim()||start<=0)return toast('Podaj nazwę i kwotę','bad');if(!isDate(r.d))return toast('Wybierz datę','bad');
+  if(!d0&&r.c&&CUR(accById(r.c)||{})!='PLN')return toast('Kwota jest w złotych – wybierz konto złotówkowe','bad');
   const body={dir,kind:r.k,name:r.n.trim(),party:r.p.trim(),payer:r.w,start,date:r.d,until:isDate(r.u)?r.u:'',note:r.t.trim(),deleted:false,ts:Date.now()};
   if(owe){body.mode=r.m;body.inst=gr(r.i);body.day=Math.round(pnum(r.dy))||0;body.rate=r.r.trim()?pn(r.r):null;body.rtype=r.rt;body.amort=r.am;body.saveAcc=r.sa||''}
   if(!d0&&r.c&&!owe){const v=balDrop(S.cfg,liveOf(S.tx),[{id:'+lend',type:'lend',date:r.d,amount:start,acc:r.c}]);if(v)return negStop(v)}
@@ -153,6 +154,7 @@ export async function payoffDebt(id){if(guard())return;const d=dById(id);if(!d)r
       {id:'s',label:'Pozycja na odsetki',type:'select',value:isub,options:[['','— wybierz —'],...subOpts('exp')]},
       {id:'c',label:'Z konta',type:'select',value:d.saveAcc||S.cfg.accs.find(a=>a.grp=='cur'&&!a.archived&&ownerOf(a)==S.who)?.id||'',options:accOpts()},{id:'d',label:'Data',type:'date',value:td()}],ok:'Zapisz spłatę'});
   if(!r)return;const P=gr(r.a),I=gr(r.i);if(P<=0)return toast('Podaj spłacony kapitał','bad');if(I<0)return toast('Odsetki nie mogą być ujemne','bad');if(!isDate(r.d))return toast('Wybierz datę','bad');if(I&&!r.s)return toast('Wybierz pozycję na odsetki','bad');
+  if(CUR(accById(r.c)||{})!='PLN')return toast('Spłata jest w złotych – wybierz konto złotówkowe','bad');
   {const v=balDrop(S.cfg,liveOf(S.tx),[{id:'+pay',type:'exp',date:r.d,amount:P+I,acc:r.c}]);if(v)return negStop(v)}
   const full=P>=st.left,here=r.c==d.saveAcc,use=Math.max(0,full?saved:here?Math.min(saved,P+I):0),ui=here?Math.min(I,use):0,up=use-ui;
   const ym=r.d.slice(0,7),pid='t'+rid(),who=d.payer=='Mati'||d.payer=='Wercia'?d.payer:S.who,base={date:r.d,acc:r.c,to:'',who,deleted:false,ts:Date.now()};
@@ -273,7 +275,7 @@ export async function petRems(){if(guard())return;use('f:petrem');const cats=['B
   for(const c of cats)for(const[k,nm,e]of PET_REM){const d=r[c+k],name=`${nm} – ${c}`;if(!isDate(d)||have.has(name))continue;
     const body={id:'r'+rid(),name,next:d,every:e,proj:'',km:0,note:'',who:r.wh||'',lastOdo:0};S.cfg.rems.push(body);saveRem(body);n++}
   render();toast(n?`Dodano ${n} ${plu(n,'przypomnienie','przypomnienia','przypomnień')} 🐾`:'Nic nie dodano – wpisz przynajmniej jeden termin')}
-export async function doneRem(id){const r=rems().find(x=>x.id==id);if(!r)return;const st=remState(r);
+export async function doneRem(id){if(guard())return;const r=rems().find(x=>x.id==id);if(!r)return;const st=remState(r);
   if(!+r.every&&!r.km){if(!await ask({title:'Zrobione: '+r.name,text:'To przypomnienie było jednorazowe – usunąć je?',ok:'Usuń'}))return;S.cfg.rems=rems().filter(x=>x!==r);render();delRemDb(r.id);return toast('Gotowe ✓')}
   if(r.next&&+r.every)r.next=addM(r.next<td()?td():r.next,+r.every);if(r.km)r.lastOdo=st.odo;render();saveRem(r);toast('Gotowe ✓'+(r.next?' – następny termin '+r.next.split('-').reverse().join('.'):''))}
 /* ---------- 💧 cascade of surpluses: only a proposal, per person – counted the day before the pay day (and in the closing window after it):

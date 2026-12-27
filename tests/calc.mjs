@@ -1158,5 +1158,33 @@ eq('Siri – sama liczba',payAmt('12.5'),{cur:'PLN',amount:1250});eq('Apple Pay 
   eq('Prognoza – start i średnie',[M.start,M.var,M.n],[740000,-90000,3]);
   eq('Prognoza – koniec miesięcy',M.end.slice(0,5),[1163548,1393548,1623548,1783548,2063548]);
   eq('Prognoza – najciaśniej',M.low,{i:0,v:1163548});eq('Prognoza – tylko osoby z kontami',Object.keys(F.own),['Mati'])}
+/* ---------- 🔎 audyt 27.12: prognoza kont, okres próbny, codzienne przypomnienia ---------- */
+{const A=()=>({accs:[{id:'a',name:'ROR',grp:'cur',owner:'Mati',open:0}],cats:[],fixed:[],years:[],incs:[],projs:[]}),t0='2026-06-15';
+  const X=(id,date,amount,x={})=>({id,type:'exp',date,amount,acc:'a',who:'Mati',...x}),fc=(cfg,tx,debts={},d=t0)=>forecastP({...A(),...cfg},tx,{},debts,d).own.Mati;
+  const F=x=>({id:'f',name:'Opłata',kind:'exp',amount:10000,day:10,acc:'a',...x});
+  // rata 100 zł jako opłata stała, zobowiązanie bez id w środku (tak trzyma je aplikacja): 1000 zł − 100 zapłacone → zostaje 9 rat
+  const D={D:{name:'Raty',dir:'owe',start:100000,inst:10000,date:'2026-05-01'}};
+  eq('Prognoza – rata z opłat stałych schodzi do końca długu',fc({fixed:[F({debt:'D'})]},[X('r1','2026-05-10',10000,{debt:'D',fixedId:'f'})],D).end.at(-1),-100000);
+  eq('Prognoza – umowa przedłużana sama nie kończy się',fc({fixed:[F({until:'2026-08-31',renew:'y'})]},[]).end.at(-1),-120000);
+  eq('Prognoza – umowa bez przedłużenia kończy się',fc({fixed:[F({until:'2026-08-31'})]},[]).end.at(-1),-30000);
+  const S1=(id,d,x={})=>X(id,d,100000,{type:'inc',slip:'s',...x}),inc={incs:[{id:'s',name:'S',who:'Mati',acc:'a'}]};
+  // pensja 1000 zł z potrąceniem 200 zł z paska: na koncie zostaje 800 zł miesięcznie
+  {const M=fc(inc,[S1('p4','2026-04-10'),X('d4','2026-04-10',20000,{slipOf:'p4'}),S1('p5','2026-05-10'),X('d5','2026-05-10',20000,{slipOf:'p5'})]);
+    eq('Prognoza – pensja bez potrąceń z paska',[M.start,M.end[0],M.end[1]],[160000,240000,320000])}
+  // pensja za czerwiec (1.06) przyszła 29.05 → w czerwcu nie liczy się drugi raz, w lipcu już tak
+  {const M=fc(inc,[S1('p4','2026-04-01'),S1('p5','2026-05-01'),S1('p6','2026-05-29')]);eq('Prognoza – pensja z 1. przysłana wcześniej',[M.start,M.end[0],M.end[1]],[300000,300000,400000])}
+  // wpisane z datą naprzód: opłata z 28.06 (już odhaczona) i pensja z 30.06
+  eq('Prognoza – opłata z datą naprzód',fc({fixed:[F({day:28})]},[X('x','2026-06-28',10000,{fixedId:'f'})]).end.slice(0,2),[-10000,-20000]);
+  eq('Prognoza – pensja z datą naprzód',fc(inc,[S1('p5','2026-05-30'),S1('p6','2026-06-30')]).end.slice(0,2),[200000,300000]);
+  // OC z lipca zapłacone w maju: dopiero za rok
+  {const M=fc({years:[{id:'y',name:'OC',amount:50000,month:7,every:12}]},[X('o','2026-05-20',50000,{yearId:'y'})]);eq('Prognoza – wydatek roczny zapłacony wcześniej',[M.start,M.end[1],M.end[11]],[-50000,-50000,-50000])}
+  const tr=F({day:20,trial:'2026-07-10'});
+  eq('Nie starczy – okres próbny to nie opłata',shortP({...A(),fixed:[tr]},[],t0),[]);
+  eq('Nie starczy – po okresie próbnym już tak',shortP({...A(),fixed:[F({day:20,trial:'2026-06-19'})]},[],t0).map(x=>x.date),['2026-06-20']);
+  eq('Czy starczy – okres próbny to nie opłata',personBudP({...A(),fixed:[tr]},{plans:{},tx:[],hraw:{}},'2026-06',{today:t0}).find(r=>r.who=='Mati').out,0);
+  // automat w dni inne niż poniedziałek (checks:false): okres próbny, zwrot i licznik – z powiadomieniem (bez quiet)
+  const L=todayItems({cfg:{...A(),fixed:[F({day:20,trial:'2026-06-17'})]},tx:[X('b','2026-06-03',30000,{note:'Buty',ret:'2026-06-17'})],slips:{},hold:{},debts:{},market:{},
+    backup:{at:new Date(t0+'T12:00:00').getTime()},hraw:{meterM:{m:{name:'Prąd',unit:'kWh',day:15,r:{}}}}},{today:t0,checks:false}).filter(x=>['trial','ret','meter'].includes(x.k));
+  eq('Na dziś – powiadomienia w swoim dniu, nie tylko w poniedziałek',L.map(x=>[x.k,!!x.quiet]).sort(),[['meter',false],['ret',false],['trial',false]])}
 console.log(bad?`\n❌ Obliczenia: ${bad} z ${n} sprawdzeń się nie zgadza.`:`✅ Obliczenia w porządku (${n} sprawdzeń).`);
 process.exit(bad?1:0);

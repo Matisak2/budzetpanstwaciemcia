@@ -336,6 +336,11 @@ Z przeglądu 26.12 – poprawki (Mati: „Do dzieła”, Co nowego v91):
 - [x] jedna karta „Na dziś” na wydatek roczny (brak na subkoncie dopisany do 📅, „Załatwione” chowa oba)
 - [x] napisy w Analizie: Przepływ pieniędzy (odstęp 14), Mati ↔ Wercia (kwota bez ucinania), Co się zmieniło i Kategorie przez 12 miesięcy (dwie linie), oś Majątku
 - [x] `CLAUDE.md`: `NEWS` jest w `help.js`
+Audyt całego kodu 27.12 (Co nowego v92):
+- [x] `forecastP`: raty z 📌 Stałe (brak `id` długu), umowy `renew:'y'`, pensja minus potrącenia (`slipOf`), pensja z 1. przysłana wcześniej, wpisy z datą naprzód, wydatek roczny zapłacony wcześniej
+- [x] okres próbny (`onTrial` w `logic.js`) także w „nie starczy” (`shortP`) i „Czy starczy?” (`budMonth`)
+- [x] 🛍️ zwrot, 📟 licznik, ⏳ okres próbny w `todayItems` poza blokiem `checks` – automat dawał je tylko w poniedziałki
+- [x] spłata całości, nowe zobowiązanie i zapłata roczna: tylko konto w złotych
 - [ ] 🔸 październik (onceMig): Mati sprawdza w Rejestrze, czy duże zakupy z października mają 🔸 – dopiero potem usunąć kod migracji
 
 ## Otwarte sprawy (z audytu 2 i przeglądu 13.12)

@@ -2,7 +2,7 @@
    D = {cfg, tx (live entries), slips, hold, debts, market, backup, hraw}; every item says whom it concerns (who: 'Mati'|'Wercia'|null = both)
    and where a tap leads (go: {a:'fixed'|'slip'|'pay'|'add'|'year'|'rem'|'lent'|'owe'|'rata'|'inst'|'tr'|'sav'|'limits'|'backup'|'automat'|'tx'|'acc', ...}). */
 import {MN,MNG,addDays,addMonths,daysIn,money,offDay,p2,zl,plu,dmy,plDay} from './util.js';
-import {NEG_GRPS,forOpenP,untilOf,balance,offBud,outProj,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,subsMap,ownerOf,yearDueIn,subsReviewP,isSal} from './logic.js';
+import {NEG_GRPS,forOpenP,untilOf,balance,offBud,outProj,carStats,dueAlerts,earlyN,fixedDate,fixedTwin,fixedWho,inPeriod,onTrial,subsMap,ownerOf,yearDueIn,subsReviewP,isSal} from './logic.js';
 import {BONDS,IICON,addM,limitOf,paidInYear,wrapOf,yearPlan,yearDue,LIMITS,intOf,intPeriod,intCalc,intTax,intRate} from './inv.js';
 import {calcNet,RULES_OPEN,RULES_YEAR,suggest,youngKind,youngUntil} from './pay.js';
 import {assetOldP} from './advisor.js';
@@ -103,14 +103,19 @@ export function forecastP(cfg,tx,hraw,debts,today){const ym0=today.slice(0,7),da
   const avg3=L=>{const x=L.slice(-3);return x.length?Math.round(x.reduce((a,t)=>a+(t.amount2??t.amount),0)/x.length):0};
   const byDate=(a,b)=>a.date.localeCompare(b.date),thisM=t=>t.date.startsWith(ym0);
   /* 💼 salaries */
+  /* what stays on the account: the entry minus the deductions of its payslip (own expenses, slipOf) taken from the same account */
+  const ded={};for(const t of live)if(t.slipOf&&t.type=='exp')ded[t.slipOf+'|'+t.acc]=(ded[t.slipOf+'|'+t.acc]||0)+t.amount;
   const fixSal=new Set();for(const src of cfg.incs||[]){const L=live.filter(t=>isSal(src,t)&&t.date>=addDays(today,-120)&&t.date<=today).sort(byDate);if(!L.length)continue;
-    if(src.fixed)fixSal.add(src.fixed);const amt=avg3(L),acc=L.at(-1).acc,got=live.some(t=>isSal(src,t)&&thisM(t));
-    months.forEach((m,i)=>{if(i||!got)put(i,acc,amt)})}
+    if(src.fixed)fixSal.add(src.fixed);const amt=avg3(L.map(t=>({amount:t.amount-(ded[t.id+'|'+t.acc]||0)}))),acc=L.at(-1).acc;
+    /* already in: an entry of this month, or a pay on the 1st that came at the end of the month before (payDateP) */
+    const came=m=>{const p=payDateP(live,src,m);return!!p?.real&&p.date.slice(0,7)<=ym0},got=[live.some(t=>isSal(src,t)&&thisM(t))||came(ym0),came(months[1])];
+    months.forEach((m,i)=>{if(!got[i])put(i,acc,amt)})}
   /* 📌 fixed payments, incomes, transfers */
   const fixDebt=new Set();for(const f of cfg.fixed||[]){if(fixSal.has(f.id))continue;if(f.debt)fixDebt.add(f.debt);
-    const L=live.filter(t=>t.fixedId===f.id).sort(byDate),amt=f.vary&&L.length?avg3(L):+f.amount||0,paid=L.some(thisM),k=f.kind||'exp',until=untilOf(f,today);
-    const rt=f.debt&&debts?.[f.debt]?rataP(debts[f.debt],live,today):null;
-    months.forEach((m,i)=>{if((!i&&paid)||(until&&until<m+'-01')||(f.trial&&f.trial>=fixedDate(f,m))||(rt?.end&&m>rt.end)||(f.debt&&debts?.[f.debt]&&!rt))return;
+    const L=live.filter(t=>t.fixedId===f.id).sort(byDate),amt=f.vary&&L.length?avg3(L):+f.amount||0,paid=L.some(thisM),k=f.kind||'exp',
+      until=f.renew=='y'?'':untilOf(f,today); /* „przedłuża się sama” – it never ends by itself */
+    const rt=f.debt&&debts?.[f.debt]?rataP({...debts[f.debt],id:f.debt},live,today):null;
+    months.forEach((m,i)=>{if((!i&&paid)||(until&&until<m+'-01')||onTrial(f,fixedDate(f,m))||(rt?.end&&m>rt.end)||(f.debt&&debts?.[f.debt]&&!rt))return;
       if(k=='inc')put(i,f.acc,amt);else if(k=='tr'){put(i,f.acc,-amt);put(i,f.to,f.amount2??amt)}else put(i,f.acc,-amt)})}
   /* 🔻 loan instalments that are not a fixed payment */
   for(const[id,d]of Object.entries(debts||{})){if(!d||d.deleted||d.dir!='owe'||fixDebt.has(id))continue;const r=rataP({...d,id},live,today);if(!r)continue;
@@ -118,12 +123,18 @@ export function forecastP(cfg,tx,hraw,debts,today){const ym0=today.slice(0,7),da
     months.forEach((m,i)=>{if((!i&&r.paid)||(r.end&&m>r.end))return;put(i,acc,-r.amt)})}
   /* 📅 yearly expenses – from the yearly subaccount */
   for(const it of cfg.years||[]){const acc=A.has(hraw?.yearAcc)?hraw.yearAcc:live.filter(t=>t.yearId===it.id).sort(byDate).at(-1)?.acc;if(!acc)continue;
-    const paid=live.some(t=>t.yearId===it.id&&thisM(t));months.forEach((m,i)=>{if(yearDueIn(it,m)&&!(i==0&&paid))put(i,acc,-(+it.amount||0))})}
+    /* paid early (earlyN months before the term) = not paid again in its month, as in the plan (yearPlanOf) */
+    const P=live.filter(t=>t.yearId===it.id&&t.type=='exp').map(t=>t.date.slice(0,7)),e=earlyN(it);
+    months.forEach((m,i)=>{if(yearDueIn(it,m)&&!P.some(x=>x>=addMonths(m,-e)&&x<=m))put(i,acc,-(+it.amount||0))})}
   /* the rest: the average of the last 3 full months (only months with entries: a new app counts from its first month) */
   const onceR=new Set(live.filter(t=>t.once).map(t=>t.id)),first=(live.map(t=>t.date).filter(Boolean).sort()[0]||'9999').slice(0,7),op=outProj(cfg);
   const full=[1,2,3].map(k=>addMonths(ym0,-k)).filter(m=>m>=first),V={Mati:0,Wercia:0,Wspólne:0};
-  for(const t of live){if(!full.includes((t.date||'').slice(0,7))||t.fixedId||t.yearId||t.debt||t.debtIn||t.payoff||t.once||(t.refundOf&&onceR.has(t.refundOf))||t.slip||t.slipOf||t.ppk||t.ppkOf||offBud(t,op))continue;
-    if((cfg.incs||[]).some(src=>isSal(src,t)))continue;const add=(acc,v)=>{const o=A.get(acc);if(o)V[o]+=v};
+  const extra=t=>t.fixedId||t.yearId||t.debt||t.debtIn||t.payoff||t.once||(t.refundOf&&onceR.has(t.refundOf))||t.slip||t.slipOf||t.ppk||t.ppkOf||offBud(t,op)
+    ||(cfg.incs||[]).some(src=>isSal(src,t));
+  /* typed ahead: entries of this month dated after today are not in today's balance yet – count them now (the everyday ones are in the average) */
+  const ahead=live.filter(t=>thisM(t)&&t.date>today&&(extra(t)||!(t.type=='exp'||t.type=='tr'||(t.type=='inc'&&t.refundOf))));
+  if(ahead.length)for(const id of A.keys())put(0,id,balance(cfg,ahead,id,'9999')-balance(cfg,[],id,'9999'));
+  for(const t of live){if(!full.includes((t.date||'').slice(0,7))||extra(t))continue;const add=(acc,v)=>{const o=A.get(acc);if(o)V[o]+=v};
     if(t.type=='exp')add(t.acc,-t.amount);else if(t.type=='inc'&&t.refundOf)add(t.acc,t.amount);else if(t.type=='tr'){add(t.acc,-t.amount);add(t.to,t.amount2??t.amount)}}
   const n=full.length,dim=daysIn(ym0),own={};
   for(const o of OW){const v=n?Math.round(V[o]/n):0;let b=[...A].filter(([,w])=>w==o).reduce((x,[id])=>x+balance(cfg,live,id,addDays(today,1)),0);const start=b,end=[];
@@ -273,7 +284,7 @@ export function shortP(cfg,tx,today,yearAcc){const ym=today.slice(0,7),tom=addDa
   const last=ym+'-'+p2(daysIn(ym)),end=addDays(today,SHORT_DAYS)>last?addDays(today,SHORT_DAYS):last,MS=end.slice(0,7)>ym?[ym,end.slice(0,7)]:[ym];
   const paid=(f,m)=>inPeriod(tx,m).some(t=>t.fixedId===f.id),when=d=>d<today?today:d,linked=new Set(incs.map(s=>s.fixed).filter(Boolean));
   for(const a of cfg.accs.filter(a=>(a.grp=='cur'||a.id===yearAcc)&&!a.archived)){const ev=[];
-    for(const m of MS)for(const f of fx){const fd=fixedDate(f,m);if(m!=ym&&fd>end)continue;if(paid(f,m))continue;const d=when(fd);
+    for(const m of MS)for(const f of fx){const fd=fixedDate(f,m);if(m!=ym&&fd>end)continue;if(paid(f,m)||onTrial(f,fd))continue;const d=when(fd);
       if((f.kind||'exp')!='inc'&&f.acc==a.id)ev.push({d,v:-f.amount,f});
       else if(f.kind=='tr'&&f.to==a.id)ev.push({d,v:f.amount,f});
       else if(f.kind=='inc'&&f.acc==a.id&&!linked.has(f.id)&&!f.vary)ev.push({d,v:f.amount,f})}
@@ -413,20 +424,21 @@ export function todayItems(D,{today,hour=12,checks=true}={}){const{cfg,tx,slips,
   for(const w of ['Mati','Wercia']){const cl=closeDueP(hraw,tx,today,cfg,w);if(cl)out.push({key:'close:'+cl.ym+':'+w,icon:'🗓️',text:`${w}: zamknięcie miesiąca – ${MN[+cl.ym.slice(5)-1].toLowerCase()}${cl.n?` (zrobione ${cl.n} z 5 kroków)`:''}${cl.pay&&cl.pay>today?`, przed wypłatą ${dmy(cl.pay)}`:''}. Salda z bankiem, co było ponad plan, nadwyżka, plan i cele – ok. 10 minut.`,go:{a:'close'},label:cl.n?'Dokończ':'Zacznij',k:'close',who:w,quiet:today!=cl.start})}
   /* 📋 once a year each of you looks through own and shared subscriptions; a phone notification on the 1st of the month */
   for(const w of ['Mati','Wercia']){const r=subsReviewP(cfg,hraw,w,today);if(r)out.push({key:r.key,icon:'📋',text:`${w}: przegląd subskrypcji raz w roku – ${r.list.length} ${plu(r.list.length,'subskrypcja','subskrypcje','subskrypcji')}, razem ok. ${zl(r.month*12)} rocznie. Czy wszystkich nadal używacie?`,go:{a:'subs'},label:'Przejrzyj',k:'subs',who:w,quiet:day!=1})}
+  /* 🛍️ 📟 ⏳ – every day, not only with checks: the automat passes checks on Mondays only and these have their own notification days */
+  /* 🛍️ a purchase that can be returned – 2 days before the last day (a notification then and on the day) */
+  for(const r of retP(tx,today,hraw?.checkIgnore)){const t=r.t,nm=t.note||subsMap(cfg)[t.sub]?.name||'Zakup',when=r.d>1?`za ${r.d} dni`:r.d==1?'jutro':r.d==0?'dziś':'';
+    out.push({key:r.key,icon:'🛍️',text:r.d<0?`„${nm}” (${money(r.left,cm[t.acc])}) – termin zwrotu minął ${dmy(t.ret)}. Oddaliście? Wpisz zwrot, gdy pieniądze wrócą.`:`„${nm}” (${money(r.left,cm[t.acc])}) – zwrot możliwy do ${dmy(t.ret)} (${when}). Zostaje czy oddajecie?`,
+      go:{a:'ret',id:t.id},label:'Oddaję – zwrot',k:r.d<=0?'bad':'ret',quiet:r.d!=2&&r.d!=0,who:person(t.who)})}
+  /* 📟 time to read a meter – a notification on the reminder day, then quietly till the end of the month */
+  for(const x of meterDueP(hraw?.meterM,today,hraw?.checkIgnore)){const l=x.st.last,u=x.m.unit||'';
+    out.push({key:x.key,icon:'📟',text:`Czas na odczyt licznika: ${x.m.name}. Spisz stan i wpisz go tutaj${l?` (ostatnio ${String(l.v).replace('.',',')} ${u}, ${dmy(l.d)})`:''}.`,
+      go:{a:'meter',id:x.id},label:'Wpisz odczyt',k:'meter',quiet:+today.slice(8)!=Math.min(+x.m.day,28),who:person(x.m.who)})}
+  /* ⏳ a free trial ends: 2 days before (a notification then and on the day), until a week after – „Rezygnuję” / „Zostaje” */
+  for(const r of trialP(cfg,today,hraw?.checkIgnore)){const f=r.f,when=r.d>1?`za ${r.d} dni`:r.d==1?'jutro':r.d==0?'dziś':'się skończył';
+    out.push({key:r.key,icon:'⏳',text:`„${f.name}” – darmowy okres ${r.d<0?'skończył się':'kończy się'} ${r.d<0?dmy(f.trial):when+' ('+dmy(f.trial)+')'}, potem ${money(+f.amount||0,cm[f.acc]||'PLN')} co miesiąc. Zostawiacie?`,
+      go:{a:'trialEnd',id:f.id},label:'Rezygnuję',k:'trial',later:r.d>2,quiet:r.d!=2&&r.d!=0,who:person(fixedWho(cfg,f))})}
   /* 💡 a repeating payment / transfer: only to the owner of the account it goes from (a shared account – both) */
   if(checks){for(const r of recurringP(cfg,tx,today,hraw?.checkIgnore))out.push({key:r.key,icon:r.kind=='tr'?'🔁':'📌',text:r.kind=='tr'?`Przelew ${r.name} – ${money(r.amount,cm[r.acc])} co miesiąc od 3 miesięcy. Dodać do stałych przelewów?`:`„${r.name}” – ${money(r.amount,cm[r.acc])} co miesiąc od 3 miesięcy. Dodać do opłat stałych?`,go:{a:'recFix',key:r.key},label:'Dodaj',k:'rec',who:person(ownerOf(accOf(r.acc)))});
-    /* 🛍️ a purchase that can be returned – 2 days before the last day (a notification then and on the day) */
-    for(const r of retP(tx,today,hraw?.checkIgnore)){const t=r.t,nm=t.note||subsMap(cfg)[t.sub]?.name||'Zakup',when=r.d>1?`za ${r.d} dni`:r.d==1?'jutro':r.d==0?'dziś':'';
-      out.push({key:r.key,icon:'🛍️',text:r.d<0?`„${nm}” (${money(r.left,cm[t.acc])}) – termin zwrotu minął ${dmy(t.ret)}. Oddaliście? Wpisz zwrot, gdy pieniądze wrócą.`:`„${nm}” (${money(r.left,cm[t.acc])}) – zwrot możliwy do ${dmy(t.ret)} (${when}). Zostaje czy oddajecie?`,
-        go:{a:'ret',id:t.id},label:'Oddaję – zwrot',k:r.d<=0?'bad':'ret',quiet:r.d!=2&&r.d!=0,who:person(t.who)})}
-    /* ⏳ a free trial ends: 2 days before (a notification then and on the day), until a week after – „Rezygnuję” / „Zostaje” */
-    /* 📟 time to read a meter – a notification on the reminder day, then quietly till the end of the month */
-    for(const x of meterDueP(hraw?.meterM,today,hraw?.checkIgnore)){const l=x.st.last,u=x.m.unit||'';
-      out.push({key:x.key,icon:'📟',text:`Czas na odczyt licznika: ${x.m.name}. Spisz stan i wpisz go tutaj${l?` (ostatnio ${String(l.v).replace('.',',')} ${u}, ${dmy(l.d)})`:''}.`,
-        go:{a:'meter',id:x.id},label:'Wpisz odczyt',k:'meter',quiet:+today.slice(8)!=Math.min(+x.m.day,28),who:person(x.m.who)})}
-    for(const r of trialP(cfg,today,hraw?.checkIgnore)){const f=r.f,when=r.d>1?`za ${r.d} dni`:r.d==1?'jutro':r.d==0?'dziś':'się skończył';
-      out.push({key:r.key,icon:'⏳',text:`„${f.name}” – darmowy okres ${r.d<0?'skończył się':'kończy się'} ${r.d<0?dmy(f.trial):when+' ('+dmy(f.trial)+')'}, potem ${money(+f.amount||0,cm[f.acc]||'PLN')} co miesiąc. Zostawiacie?`,
-        go:{a:'trialEnd',id:f.id},label:'Rezygnuję',k:'trial',later:r.d>2,quiet:r.d!=2&&r.d!=0,who:person(fixedWho(cfg,f))})}
     /* 📈 a price rise – a quiet hint under „💡 Podpowiedzi” (k:'up') */
     for(const r of priceUpP(cfg,tx,today,hraw?.checkIgnore)){const nm=r.f.name,when=MNG[+r.ref.date.slice(5,7)-1]+' '+r.ref.date.slice(0,4);
       out.push({key:r.key,icon:'📈',text:`„${nm}” podrożało: ${money(r.ref.amount,r.cur)} → ${money(r.last.amount,r.cur)} (+${money(r.diff,r.cur)}, ok. +${money(r.year,r.cur)} rocznie) – w porównaniu z ${when}.${r.kind=='fix'&&(+r.f.amount||0)<r.last.amount?' W opłacie stałej jest jeszcze stara kwota.':''} Może da się taniej?`,

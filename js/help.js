@@ -2,6 +2,10 @@
    slides after an update (import('./help.js')). NEWS_V in guide.js = NEWS[0].v. Plain data, no imports. */
 /* what changed – shown once per phone after an update; the newest entry first */
 export const NEWS=[
+  {v:92,title:'Dokładniejsza prognoza i przypomnienia 🔔',scene:'calc',items:['🔔 Powiadomienia na telefon o końcu darmowego okresu, o zwrocie w sklepie i o odczycie licznika przychodzą teraz w swoim dniu (wcześniej tylko w poniedziałki).',
+    '🔮 Prognoza na 12 miesięcy liczy teraz też raty kredytu wpisane w 📌 Stałe, umowy, które same się przedłużają, i potrącenia z paska pensji.',
+    '🔮 Wydatek roczny zapłacony wcześniej nie liczy się w prognozie drugi raz, a wpisy z datą naprzód już z niej nie znikają.',
+    '⏳ Opłata w darmowym okresie nie wywołuje już ostrzeżenia „zabraknie pieniędzy”.']},
   {v:91,title:'Poprawki po przeglądzie 🔧',scene:'calc',items:['🔒 Dwa szybkie stuknięcia „Zapisz” dają już jeden wpis, nie dwa.',
     '💰 Odsetki „do końca roku” w grudniu liczą też sam grudzień (wcześniej pokazywały tylko to, co już wpisane).',
     '📅 Wydatek roczny ma w 🔔 Na dziś jedną kartę – jeśli na subkoncie zabraknie pieniędzy, jest to napisane na tej samej karcie z przyciskiem „Przelej”.',

@@ -149,13 +149,15 @@ export function untilOf(f,today){let u=f?.until||'';if(!isDate(u)||f.renew!='y')
   while(u<today){const ym=addMonths(u.slice(0,7),12);u=ym+'-'+p2(Math.min(d,daysIn(ym)))}return u}
 export const fixedDate=(f,ym)=>ym+'-'+p2(Math.min(Math.max(1,+f.day||1),daysIn(ym)));
 /* unpaid fixed costs that are overdue this month, due today or due tomorrow (tomorrow may already be next month) */
+/* ⏳ the payment on day d falls in the free trial – nothing to pay */
+export const onTrial=(f,d)=>!!f.trial&&f.kind!='inc'&&d<=f.trial;
 export function dueAlerts(fixed,tx,today){const out=[],tom=addDays(today,1);
   const paid=(f,ym)=>tx.some(t=>t.fixedId===f.id&&t.date.startsWith(ym));
   for(const f of fixed){const ym=today.slice(0,7),due=fixedDate(f,ym),tom2=fixedDate(f,tom.slice(0,7));
     /* ⏳ a free trial: nothing to pay up to its last day */
     if(f.trial&&f.kind!='inc'&&tom2<=f.trial)continue;
     if(f.kind=='inc'){if(!paid(f,ym)&&due<today)out.push({f,when:'inc',due});continue}
-    if(!paid(f,ym)&&!(f.trial&&due<=f.trial)){if(due<today)out.push({f,when:'late',due});else if(due==today)out.push({f,when:'today',due});else if(due==tom)out.push({f,when:'tomorrow',due})}
+    if(!paid(f,ym)&&!onTrial(f,due)){if(due<today)out.push({f,when:'late',due});else if(due==today)out.push({f,when:'today',due});else if(due==tom)out.push({f,when:'tomorrow',due})}
     const tym=tom.slice(0,7);if(tym!=ym&&fixedDate(f,tym)==tom&&!paid(f,tym))out.push({f,when:'tomorrow',due:tom})}
   const ord={late:0,today:1,tomorrow:2,inc:3};return out.sort((a,b)=>ord[a.when]-ord[b.when]||a.due.localeCompare(b.due))}
 /* bulk reconcile: diffs per account → transfers (too much → too little), leftovers → adjustments; investment accounts → value change */
@@ -348,7 +350,7 @@ function budMonth(cfg,{plans,tx,hraw},ym,today,start0,o){const yAcc=hraw?.yearAc
   for(const f of fx.filter(f=>f.kind=='tr'))if(!M.some(t=>t.fixedId===f.id))trf(f.acc,f.to,+f.amount||0,'stały, jeszcze nie było',fixedDate(f,ym));
   /* out: fixed payments not ticked yet, by their account */
   const fixBy={};for(const f of fx.filter(f=>(f.kind||'exp')=='exp')){const v=+f.amount||0;if(f.sub)fixBy[f.sub]=(fixBy[f.sub]||0)+v;const p=pool(f.acc);
-    if(p&&!(live&&M.some(t=>t.fixedId===f.id)))add(p,'out','fix','📌 Opłaty stałe',v,live?'jeszcze nie odhaczone':'',fixedDate(f,ym))}
+    if(p&&!(live&&M.some(t=>t.fixedId===f.id))&&!onTrial(f,fixedDate(f,ym)))add(p,'out','fix','📌 Opłaty stałe',v,live?'jeszcze nie odhaczone':'',fixedDate(f,ym))}
   /* out: the rest of the plan of each position by „who pays” (in the current month minus what that person already spent on it) */
   const spent={};if(live)for(const t of M){if(!t.sub||t.fixedId||offBud(t))continue;const p=pool(t.acc);if(!p)continue;const v=t.type=='exp'?t.amount:t.type=='inc'&&t.refundOf?-t.amount:0;if(v){const m=spent[p]=spent[p]||{};m[t.sub]=(m[t.sub]||0)+v}}
   const pl=planOf(cfg,plans,tx,ym),yp=yAcc?yearPlanOf(cfg,tx,ym).sub:{},auto=payAuto(cfg,tx,ym);
