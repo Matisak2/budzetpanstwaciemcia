@@ -2,6 +2,8 @@
    slides after an update (import('./help.js')). NEWS_V in guide.js = NEWS[0].v. Plain data, no imports. */
 /* what changed – shown once per phone after an update; the newest entry first */
 export const NEWS=[
+  {v:96,title:'Dolny pasek na swoim miejscu 📌',scene:'wink',items:['📌 Przy szybkim przewijaniu dolny pasek nie powinien już zatrzymywać się na środku ekranu.',
+    '⬆️ Na górę ekranu wrócisz, stukając jeszcze raz zakładkę na dole, np. „📊 Budżet”.']},
   {v:95,title:'👥 Wspólny cel przelewów',scene:'duo',items:['👥 Zamiast dwóch osobnych przelewów na konto wspólne może być jeden cel, np. 4 000 zł. Kto ile wpłaci – obojętne, można też w kilku ratach.',
     'Pasek pokazuje, ile wpłaciło każde z Was i ile brakuje. Pozycja odhaczy się sama dopiero przy pełnej kwocie.',
     'Jak zacząć: 📌 Stałe → 🔁 Stałe przelewy → „Połącz”. To, co już wpłacone w tym miesiącu, zostaje i się liczy.',

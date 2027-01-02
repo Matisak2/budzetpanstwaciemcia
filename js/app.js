@@ -10,7 +10,7 @@ import {saveSplitP} from './today.js';
 import {yearBody,yearStats} from './report.js';
 import {cushionP,findSumP,avgActuals,actuals,agg,balance,cleanCat,liveOf,status,subsMap,savFlow,savIds,firstYm,planOf,yearPlanOf,yearSubs,fixedTwin,fixedPlanGap,fixedWho,ownerOf,payAuto,untilOf,goalStat} from './logic.js';
 import {$,MN,MNG,addDays,addMonths,clone,daysIn,esc,f2,fmtIn,ls,sleep,td,zl,zl0,money,curSym,fxPlus,fxTxt,priv,plu,dmy} from './util.js';
-import {infoH,infoTog,auth,fdb,applySeason,DEMO,S,catL,greetH,showTour,showNews,maybeIntro,askBirth,celebrate,coinSum,editRound,setKotki,toast,err,ask,CUR,accCur,isP,am,fxOf,fxSmall,stripFx,accOpts,H,MARKET,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,fromDoc,saveCfg,saveCat,liveById,putTxs} from './core.js';
+import {toTop,infoH,infoTog,auth,fdb,applySeason,DEMO,S,catL,greetH,showTour,showNews,maybeIntro,askBirth,celebrate,coinSum,editRound,setKotki,toast,err,ask,CUR,accCur,isP,am,fxOf,fxSmall,stripFx,accOpts,H,MARKET,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,fromDoc,saveCfg,saveCat,liveById,putTxs} from './core.js';
 import {catColor,refundsOf,setType,updCoin,updGoal,updFx,updSave,autoWho,closePick,RMETA,phMeterH,openTx,docsOpen,closeSheet,saveTx,delTx,markRefund,wireSheet} from './sheet.js';
 import {inPool,restoreGoal,subTx,payChipH,setPay,pbudH,lockWho,askWhoLock,editInt,setPlan,planToFixed,fixPlan,copyPlan,addAcc,editAcc,addSub,subMenu,hideSub,editCat,addCat,ACCTAB,setAccTab,moveAcc,moveCat,lookApply,setHide,setLook,lookH,setWho,fixedPaid,editFixed,toggleFixed,invAccStats,goalOwner,poolNow,goalProgress,editGoal,allocGoal,setSavTarget,setSub,recAccs,setRecScope,openRecon,closeRecon,recSum,applyRecon,addSavAcc,editSavAcc,exportJson,META,importFile,amtQuery,txMatches,txRowH,txListH,setQ,setF,clearF,togF} from './actions.js';
 import {segL,fixSegH,setFixSub,setFixWho,setPayView,payH,fixYearH,deletedH,restoreTx,changesH,siriHelp,widgetHelp,payHelp,ulgaInfo,editInc,openSlip,closeSlip,slipCalc,slipRow,slipCopy,slipSuggest,slipNetto,slipReal,slipH,saveSlip,delSlip,pensLinkH,linkInc,openSubs,subKeep,subEdit,subDrop} from './salary.js';
@@ -62,7 +62,7 @@ function fitNums(){const E=[...document.querySelectorAll('#app .kpi .v,#app .wor
   if(lab)L.textContent=L.dataset.short}
 /* 💰 Majątek = 🐷 Oszczędności + 👛 Konta */
 const majSegH=()=>`<div class="seg seg2 majseg">${[['sav','🐷 Oszczędności'],['acc','👛 Konta']].map(([k,l])=>`<button aria-pressed="${S.tab==k}" onclick="${k=='acc'?"S.accView='acc';":''}goTab('${k}')">${segL(l)}</button>`).join('')}</div>`;
-function setAccSub(k){S.accSub=k;window.scrollTo(0,0);render()}
+function setAccSub(k){S.accSub=k;toTop();render()}
 
 /* ⚡ changes from Firestore (several collections, a local write and then the server's confirmation) are drawn once per frame;
    render() itself stays immediate – code that calls it reads the screen right after */
@@ -354,7 +354,7 @@ function txMenu(id){const t=liveById(id);if(!t)return;use('f:txmenu');const d=$(
   app.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)stop()});
   app.addEventListener('contextmenu',e=>{const b=e.target.closest('.tx[data-id]');if(!b)return;e.preventDefault();stop();if(Date.now()-(S.lpAt||0)>900){S.lpAt=Date.now();txMenu(b.dataset.id)}});
   document.addEventListener('click',e=>{if(S.lpAt&&Date.now()-S.lpAt<900&&e.target.closest('#app .tx[data-id]')){e.preventDefault();e.stopPropagation();S.lpAt=0}},true)}
-{let lastY=0;window.addEventListener('scroll',()=>{const y=window.scrollY,f=$('addBtn');if(!f)return;if(y>lastY+6&&y>120)f.classList.add('away');else if(y<lastY-6||y<120)f.classList.remove('away');lastY=y},{passive:true})}
+{let lastY=0;const scr=$('scr');scr.addEventListener('scroll',()=>{const y=scr.scrollTop,f=$('addBtn');if(!f)return;if(y>lastY+6&&y>120)f.classList.add('away');else if(y<lastY-6||y<120)f.classList.remove('away');lastY=y},{passive:true})}
 /* 🚫🔍 no zoom on a double tap anywhere (iPhone Safari zooms on a fast second tap on text and cards even with touch-action).
    The second quick tap is stopped; when it landed on a button / link / tappable row, that one gets its click anyway. Pinch with two fingers still zooms. */
 {let last=0,st=null;
@@ -370,10 +370,10 @@ function txMenu(id){const t=liveById(id);if(!t)return;use('f:txmenu');const d=$(
   app.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,dt=Date.now()-sw.at;sw=null;
     if(Math.abs(dx)>80&&Math.abs(dy)<Math.abs(dx)*0.5&&dt<800){use('f:swipe');mv(dx<0?1:-1)}},{passive:true})}
 /* 📖 every feature: a list by section, tap = what it is for and how to use it */
-function openReport(y){S.report=y;window.scrollTo(0,0);render()}
-function closeReport(){S.report=null;window.scrollTo(0,0);render()}
+function openReport(y){S.report=y;toTop();render()}
+function closeReport(){S.report=null;toTop();render()}
 function openHelp(open){goTab('set');S.help=true;S.helpOpen=open||'';render()}
-function closeHelp(){S.help=false;window.scrollTo(0,0);render()}
+function closeHelp(){S.help=false;toTop();render()}
 function helpFilter(v){const q=v.trim().toLowerCase();document.querySelectorAll('#app details.hlp').forEach(d=>{d.hidden=!!q&&!d.textContent.toLowerCase().includes(q)});
   document.querySelectorAll('#app .hlpsec').forEach(c=>{c.hidden=!!q&&![...c.querySelectorAll('details.hlp')].some(d=>!d.hidden)})}
 /* ⚡ HELP (help.js) loaded the first time the guide or the 🔍 search needs it (C2); until then a one-line placeholder, then a redraw */
@@ -414,11 +414,11 @@ function findGo(g){const i=g.indexOf(':'),k=g.slice(0,i),id=g.slice(i+1);if(k=='
   if(k=='fix'){S.fixSub='fix';goTab('fix');return editFixed(id)}
   if(k=='acc'){const a=accById(id);return goTab(a&&(a.grp=='sav'||a.grp=='inv')?'sav':'acc')}
   if(k=='inst'){goTab('sav');return openInst(id)}}
-export const goTab=t=>{S.help=false;S.adv=null;S.setPage=null;S.report=null;if(t=='maj')t=ls.get('mw_maj')=='acc'?'acc':'sav';if(t=='sav'||t=='acc')ls.set('mw_maj',t);S.tab=t;S.recon=false;S.recBack=null;S.slip=null;S.proj=null;S.close=null;S.instAcc=null;S.values=false;window.scrollTo(0,0);render()};
+export const goTab=t=>{S.help=false;S.adv=null;S.setPage=null;S.report=null;if(t=='maj')t=ls.get('mw_maj')=='acc'?'acc':'sav';if(t=='sav'||t=='acc')ls.set('mw_maj',t);S.tab=t;S.recon=false;S.recBack=null;S.slip=null;S.proj=null;S.close=null;S.instAcc=null;S.values=false;toTop();render()};
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
 $('gearBtn').onclick=()=>goTab(S.tab=='set'&&!S.setPage&&!S.help?'dash':'set');
 /* ⚙️ one group on its own page (null = the tiles) */
-export function setPage(k){S.setPage=k;window.scrollTo(0,0);render();if(k=='auto')loadAutoInfo()}
+export function setPage(k){S.setPage=k;toTop();render();if(k=='auto')loadAutoInfo()}
 $('addBtn').onclick=()=>openTx();
 $('mt').querySelectorAll('button').forEach(b=>b.onclick=()=>setType(b.dataset.v));
 $('mc').onchange=()=>{if($('mto').value==$('mc').value){const o=[...$('mto').options].find(o=>o.value!=$('mc').value);if(o)$('mto').value=o.value}autoWho();updCoin();updFx();updSave();updGoal()};

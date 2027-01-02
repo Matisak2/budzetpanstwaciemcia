@@ -6,7 +6,7 @@ import {ULGI,pitSummaryP} from './today.js';
 import {KINDS,TAXF,RULES_YEAR,brutto,calcNet,dedSum,fromNet,onHand,reserve,suggest,totals,ytdOf,youngLeft,youngUntil,youngPart,baseOf,jdgT,jdgZus,ZUS_VARS} from './pay.js';
 import {liveOf,subsMap,SUBSCR_RE,subscrOf,fixedWho,seenBy,ownerOf} from './logic.js';
 import {$,MN,clone,daysIn,esc,f2,isDate,p2,pg,pnum,rid,td,zl,zl0,plu,ls} from './util.js';
-import {S,toast,ask,accCur,am,accOpts,subOpts,H,SLIPS,w,merge,strip,putTx,guard,delFixedDb,txOk,posOf} from './core.js';
+import {toTop,S,toast,ask,accCur,am,accOpts,subOpts,H,SLIPS,w,merge,strip,putTx,guard,delFixedDb,txOk,posOf} from './core.js';
 import {editFixed,txRowH,fixedDupStop} from './actions.js';
 import {accN,render,goTab} from './app.js';
 import {use} from './usage.js';
@@ -27,7 +27,7 @@ export const segL=l=>l.replace(/^(\S+) /,'<i class="si">$1</i> ');
 export const fixSegH=()=>`<div class="seg seg3">${[['fix','📌 Opłaty'],['pay','💼 Pensje'],['year','📅 Roczne i terminy']].map(([k,l])=>`<button aria-pressed="${(S.fixSub=='rem'?'year':S.fixSub||'fix')==k}" onclick="setFixSub('${k}')">${segL(l)}</button>`).join('')}</div>`;
 /* 👥 📌 Opłaty: whose payments to show (this phone remembers it) */
 export function setFixWho(k){S.fixWho=k;ls.set('mw_fixwho',k);render()}
-export function setFixSub(k){S.fixSub=k=='rem'?'year':k;S.slip=null;window.scrollTo(0,0);render()}
+export function setFixSub(k){S.fixSub=k=='rem'?'year':k;S.slip=null;toTop();render()}
 export function setPayView(k){S.payView=k;render()}
 const payTabH=T=>`<div class="ptbl">${[['Brutto / faktury',T.brutto],['ZUS (społeczne)',-T.zus],['Zdrowotna',-T.health],['Zaliczka na podatek',-T.tax],['PPK – moje wpłaty',-T.ppkOwn],['PPK – pracodawca (na PPK)',T.ppkEmp],['Potrącenia',-T.ded],['Netto na konto',T.net]].filter(([,v],i)=>v||i==0||i==7).map(([l,v],i,a)=>`<div class="r1${i==a.length-1?' tot':''}"><span>${l}</span><b class="num">${v<0?'−'+zl(-v):zl(v)}</b></div>`).join('')}${T.hours?`<div class="mini">${String(T.hours).replace('.',',')} h wpisanych godzin</div>`:''}</div>`;
 export function payH(){const y=S.ym.slice(0,4);
@@ -200,7 +200,7 @@ export function openSlip(id,ym){if(guard())return;use('f:slip');const src=incByI
   const prev=Object.keys(S.slips).filter(m=>m<ym&&S.slips[m][id]).sort().pop(),ded0=src.kind=='b2b'?[]:clone(prev?S.slips[prev][id].ded||[]:src.deds||[]);
   const d=old?clone(old):{comp:[{n:src.kind=='b2b'?'Faktura':'Wynagrodzenie zasadnicze',a:0,h:0}],zus:0,health:0,kup:0,tax:0,ppkOwn:0,ppkEmp:0,costs:0,ded:ded0,net:0,date:td().startsWith(ym)&&td()<day?td():day};
   d.comp=d.comp||[];d.ded=d.ded||[];
-  S.slip={id,ym,d,isNew:!old};S.ym=ym;S.tab='fix';S.fixSub='pay';window.scrollTo(0,0);render()}
+  S.slip={id,ym,d,isNew:!old};S.ym=ym;S.tab='fix';S.fixSub='pay';toTop();render()}
 export function closeSlip(){S.slip=null;render()}
 function slipRead(){const d=S.slip.d,root=document.querySelector('.slip');if(!root)return d;
   root.querySelectorAll('[data-k]').forEach(el=>d[el.dataset.k]=gr(el.value));

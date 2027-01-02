@@ -7,7 +7,7 @@ import {BONDS,IICON,IKINDS,LIMITS,OKI_FREE,OKI_RATE,bondRates,bondYears,fundFrom
 import {limitPropP,maturitiesP,yearStateP} from './today.js';
 import {seasonal,aggTot,balance,balDrop,liveOf,carStats,yearDueNear,ownerOf,yearLastFor} from './logic.js';
 import {$,MN,MNG,addDays,addMonths,clone,esc,f2,isDate,pnum,rid,td,zl,zl0,money,curSym,plu,dmy} from './util.js';
-import {infoH,S,toast,ask,CUR,isP,CUR_OPTS,accOpts,subOpts,H,HOLD,w,merge,strip,saveAcc,putTx,guard,negStop,posOf} from './core.js';
+import {toTop,infoH,S,toast,ask,CUR,isP,CUR_OPTS,accOpts,subOpts,H,HOLD,w,merge,strip,saveAcc,putTx,guard,negStop,posOf} from './core.js';
 import {openTx,docsOpen} from './sheet.js';
 import {metersH} from './meters.js';
 import {gr} from './salary.js';
@@ -39,7 +39,7 @@ function addVal(a,d,note){if(!d)return null;const ym=td().slice(0,7),id='t'+rid(
 /* bonds and deposits that end soon */
 function maturities(days){return maturitiesP(S.cfg,S.hold,td(),days)}
 export const matH=()=>maturities(30).map(m=>`<div class="note">${IICON[m.it.kind]} ${m.it.kind=='obl'?'Wykup obligacji':'Koniec lokaty'} <b>${esc(m.it.name)}</b> (${esc(m.a.name)}): ${m.end.split('-').reverse().join('.')}${m.days?` – za ${m.days} ${plu(m.days,'dzień','dni','dni')}`:' – dziś'}. Zdecydujcie, co dalej z pieniędzmi.</div>`).join('');
-export function openInst(id){S.instAcc=id;S.values=false;window.scrollTo(0,0);render()}
+export function openInst(id){S.instAcc=id;S.values=false;toTop();render()}
 export function closeInst(){S.instAcc=null;S.values=false;render()}
 export function instPageH(){const a=accById(S.instAcc);if(!a){S.instAcc=null;return''}const cur=CUR(a),M=v=>money(v,cur),L=instsOf(a.id),today=td(),mc=macro();
   const vals=L.map(it=>({it,v:instValue(it,a,today,mc,mkt())})),T=vals.reduce((s,x)=>({value:s.value+x.v.value,cost:s.cost+x.v.cost,net:s.net+x.v.net}),{value:0,cost:0,net:0});
@@ -144,7 +144,7 @@ export async function bondRatesDlg(id){if(guard())return;const it=S.hold[id];if(
 export function saveInstVal(accId){const a=accById(accId),d=instDiff(a);if(!d)return toast('Wycena jest aktualna');const u=addVal(a,d,'Wycena instrumentów');
   toast(`Zapisano wycenę: ${d>0?'+':''}${money(d,CUR(a))}`,'',{label:'Cofnij',fn:()=>putTx(u[0],u[1],{deleted:true})})}
 /* one screen for the values of all investment accounts */
-export function openValues(){if(guard())return;S.values=true;S.instAcc=null;window.scrollTo(0,0);render()}
+export function openValues(){if(guard())return;S.values=true;S.instAcc=null;toTop();render()}
 export function valuesH(){const today=td(),mc=macro(),tx=liveOf(S.tx),accs=S.cfg.accs.filter(a=>a.grp=='inv'&&!a.archived);
   let h=`<button class="btn sm" style="align-self:flex-start" onclick="closeInst()">‹ Oszczędności</button><div class="worth"><div class="l">📈 Aktualizuj wartości · ${today.split('-').reverse().join('.')}</div><div class="s">Wpisz ceny i wartości z aplikacji brokerów. Puste pole = bez zmian. Różnice zapiszę jako zmianę wartości (nie wpływa na wydatki).</div></div>
     <div class="card"><h3>Do obliczeń obligacji</h3>${mkt()?.date?`<div class="mini">🤖 Automat z ${mkt().date.split('-').reverse().join('.')}${mkt().infl!=null?` · inflacja ${nf(mkt().infl,1)}% (${esc(mkt().inflPer||'')})`:''}${mkt().nbp!=null?` · stopa NBP ${nf(mkt().nbp,2)}%`:''}${Object.keys(mkt().inflH||{}).length?` · historia inflacji: ${Object.keys(mkt().inflH).length} mies. (każdy rok obligacji liczę z właściwego miesiąca)`:''}. Wpisz własną wartość tylko, gdy chcesz ją zmienić.</div>`:''}<label class="srow2"><span>Inflacja r/r (%)<small>GUS, ostatni odczyt</small></span><input class="planin" id="vInfl" value="" inputmode="decimal" placeholder="${mc.infl!=null?nf(mc.infl,1):'np. 3,5'}"></label><label class="srow2"><span>Stopa referencyjna NBP (%)</span><input class="planin" id="vNbp" value="" inputmode="decimal" placeholder="${mc.nbp!=null?nf(mc.nbp,2):'np. 4,50'}"></label></div>`;
@@ -216,7 +216,7 @@ export const saveYear=x=>merge(H,{yearM:{[x.id]:strip(x,posOf(years(),x))}});
 const delYearDb=id=>w(updateDoc(H,{['yearM.'+id]:deleteField()}));
 const yearAccId=()=>{const id=S.hraw?.yearAcc;return id&&accById(id)?id:null};
 function yearState(ym){return yearStateP(S.cfg,liveOf(S.tx),S.hraw,ym,td())}
-export function goYear(){S.tab='fix';S.fixSub='year';S.slip=null;window.scrollTo(0,0);render()}
+export function goYear(){S.tab='fix';S.fixSub='year';S.slip=null;toTop();render()}
 /* 📅 Roczne i terminy: yearly expenses with money put aside (an envelope on one shared subaccount) + dates without money + warranties; one „+ Dodaj” */
 export function yearH(){const ym=S.ym,st=yearState(ym),id=yearAccId();let h='';
   const sea=seasonal(S.cfg,liveOf(S.tx),td().slice(0,7)).filter(x=>!years().some(y=>y.sub==x.sub.id)).slice(0,3);

@@ -8,7 +8,7 @@ import {catSlot} from './art.js';
 import {CLOSE_STEPS,CLOSE_SHARED,closeDueP,closeStateP,closeWinP,closeYmP} from './today.js';
 import {actuals,agg,avgActuals,balance,fixedPlanGap,liveOf,planOf,savFlow,savIds,ownerOf} from './logic.js';
 import {MN,MNG,addDays,addMonths,esc,td,zl0,money,dmy} from './util.js';
-import {S,toast,CUR,H,PLC,merge,guard,celebrate,infoH} from './core.js';
+import {toTop,S,toast,CUR,H,PLC,merge,guard,celebrate,infoH} from './core.js';
 import {goalProgress,goalOwner,unallocated,markRecon,pbudH} from './actions.js';
 import {cascadeH} from './debts.js';
 import {render} from './app.js';
@@ -26,10 +26,10 @@ function lastCheck(id){let d=S.hraw?.reconM?.[id]||'';
 /* checked from the 25th of the closed month – or from the start of the closing window when it starts earlier (pay on the 20th–25th) */
 const fresh=(id,ym)=>{const st=closeWinP(S.cfg,liveOf(S.tx),S.who,td())?.start,from=st&&st<ym+'-25'&&st>=ym+'-01'?st:ym+'-25';return lastCheck(id)>=from};
 
-export function openClose(ym){if(guard())return;S.tab='dash';S.proj=null;S.close=ym||closeYm();S.ym=td().slice(0,7);window.scrollTo(0,0);render()}
-export function closeClose(){S.close=null;window.scrollTo(0,0);render()}
+export function openClose(ym){if(guard())return;S.tab='dash';S.proj=null;S.close=ym||closeYm();S.ym=td().slice(0,7);toTop();render()}
+export function closeClose(){S.close=null;toTop();render()}
 /* „Wyrównaj wszystkie salda naraz” from step 1 – the same screen as in 👛 Konta, back to the closing afterwards */
-export function closeRecAll(){if(guard())return;S.recBack=S.close;S.tab='acc';S.close=null;S.recon=true;S.recVals={};S.recScope='cur';window.scrollTo(0,0);render()}
+export function closeRecAll(){if(guard())return;S.recBack=S.close;S.tab='acc';S.close=null;S.recon=true;S.recVals={};S.recScope='cur';toTop();render()}
 /* „✓ Zgadza się”: the balance in the app is the same as in the bank */
 export function reconOk(id){if(guard())return;markRecon([id]);render();toast('✓ Zgadza się')}
 /* a step done / undone (a shared one for both of you); all five → this person's month is closed (confetti) */

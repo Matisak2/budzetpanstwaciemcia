@@ -26,6 +26,8 @@ const exe=['/opt/pw-browsers/chromium'].find(p=>fs.existsSync(p));
 const browser=await chromium.launch(exe?{executablePath:exe}:{});
 
 /* every screen: [name, code run in the page] */
+/* pictures of the whole screen: the scrolled part unrolled */
+const FULL='#main{position:static!important;display:block!important}#scr,html,body{overflow:visible!important}';
 const SCREENS=[['budzet',"goTab('dash')"],['rejestr',"goTab('tx')"],['rejestr-filtry',"togF()"],['stale',"goTab('fix');setFixSub('fix')"],['pensje',"setFixSub('pay')"],['pit',"setPayView('y')"],
   ['roczne',"setPayView('m');setFixSub('year')"],['przypomnienia',"setFixSub('rem')"],['oszczednosci',"goTab('sav')"],['konta',"goTab('acc');setAccView('acc')"],['my-winni',"setAccView('owe')"],
   ['nam-winni',"setAccView('lent')"],['analiza',"goTab('ana');setAna('m');setAnaMode('full')"],['analiza-podst',"setAnaMode('basic')"],['analiza-rok',"setAnaMode('full');setAna('y')"],
@@ -95,6 +97,12 @@ await Promise.all(CASES.map(async C=>{
     await p.waitForTimeout(350);
     const bad=await p.evaluate(()=>{const W=document.documentElement.clientWidth,out=[];
       if(document.documentElement.scrollWidth>W+1)out.push(`cała strona szersza niż ekran (${document.documentElement.scrollWidth} > ${W})`);
+      const scr=document.getElementById('scr');if(scr.scrollWidth>scr.clientWidth+1)out.push(`treść szersza niż ekran (${scr.scrollWidth} > ${scr.clientWidth})`);
+      /* the tab bar stays at the bottom and the header at the top also after scrolling; only #scr scrolls, never the document */
+      const y0=scr.scrollTop,y1=window.scrollY;scr.scrollTop=1e6;window.scrollTo(0,500);
+      const tb=document.querySelector('.tabs').getBoundingClientRect(),hd=document.querySelector('.top').getBoundingClientRect();
+      if(window.scrollY||Math.abs(tb.bottom-innerHeight)>1||Math.abs(hd.top)>1)out.push(`pasek nie na miejscu po przewinięciu (dół ${tb.bottom} / ${innerHeight}, góra ${hd.top}, strona ${window.scrollY})`);
+      scr.scrollTop=y0;window.scrollTo(0,y1);
       const clipped=e=>{for(let a=e.parentElement;a&&a!=document.body;a=a.parentElement){const s=getComputedStyle(a);if(/auto|scroll/.test(s.overflowX)&&a.getBoundingClientRect().right<=W+1)return true}return false};
       const vis=e=>{const s=getComputedStyle(e);return s.visibility!='hidden'&&s.display!='none'&&e.offsetParent!==null};
       const roots=[document.getElementById('app'),...[...document.querySelectorAll('.ov')].filter(o=>!o.hidden)];
@@ -136,7 +144,7 @@ await Promise.all(CASES.map(async C=>{
     if(name=='ust-acc'&&!await p.evaluate(()=>{const ok=/saldo początkowe/.test(document.getElementById('app').innerText);document.querySelector('#app .sback').click();return ok&&document.querySelectorAll('#app .stile').length==6}))fail(`${tag}: kafelek Konta nie pokazuje kont albo „‹ Ustawienia” nie wraca`);
     if(name=='bez-minusa'&&!await p.evaluate(()=>{const d=document.getElementById('dlg');return !d.hidden&&/Za mało na koncie/.test(d.innerText)&&/Przeanalizuj konta/.test(d.innerText)&&d.querySelectorAll('button').length==1&&!document.getElementById('sheet').hidden}))fail(`${tag}: wydatek ponad saldo – brak okienka „Za mało na koncie”`);
     if(name=='usuniete'&&!await p.evaluate(()=>/Ostatnio usunięte/.test(document.getElementById('app').innerText)))fail(`${tag}: brak karty „Ostatnio usunięte”`);
-    await p.screenshot({path:path.join(OUT,`${tag}-${name}.png`),fullPage:true});
+    await p.screenshot({path:path.join(OUT,`${tag}-${name}.png`),fullPage:true,style:FULL});
   }
   /* 🔍 🔔 ⚙️ in the header: icons in one line and the same size */
   {const ic=await p.evaluate(()=>['findBtn','todayBtn','gearBtn'].map(id=>{const e=document.getElementById(id),r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),o=e.getBoundingClientRect();return{id,dy:t.top+t.height/2-(o.top+o.height/2),fs:parseFloat(getComputedStyle(e).fontSize)}}));
@@ -217,13 +225,13 @@ await Promise.all(CASES.map(async C=>{
       goTab('set');setPage('cat');const inSet=/Ukryte:/.test(document.getElementById('app').innerText);openTx();$('pq').value='';window.__hid=s;return{ci,id:s.id,inSet}});
     await p.waitForTimeout(300);await p.evaluate(()=>{$('msBtn').click();$('pq').value=window.__hid.name.slice(0,6);$('pq').dispatchEvent(new Event('input'))});await p.waitForTimeout(200);
     const inPick=await p.evaluate(id=>!!document.querySelector(`#pkBody [data-sid="${id}"]`),r.id);
-    await p.screenshot({path:path.join(OUT,`${tag}-ukryta-pozycja.png`),fullPage:true});
+    await p.screenshot({path:path.join(OUT,`${tag}-ukryta-pozycja.png`),fullPage:true,style:FULL});
     if(!r.inSet)fail(`${tag}: brak linijki „Ukryte” w ⚙️ → Kategorie`);if(inPick)fail(`${tag}: ukryta pozycja dalej jest w oknie wyboru`);
     await p.evaluate(ci=>{closeAll();hideSub(ci,1,false)},r.ci);await p.waitForTimeout(200);
     if(await p.evaluate(ci=>!!S.cfg.cats[ci].subs[1].hidden,r.ci))fail(`${tag}: ↺ nie przywraca ukrytej pozycji`);
     await p.evaluate(()=>{goTab('ana');setAnaMode('full');setAna('y')});await p.waitForTimeout(300);
     if(!await p.evaluate(()=>/plan a rzeczywisto/i.test(document.getElementById('app').innerText)))fail(`${tag}: brak „Plan a rzeczywistość” w Analizie roku`);
-    await p.screenshot({path:path.join(OUT,`${tag}-plan-a-rzeczywistosc.png`),fullPage:true});
+    await p.screenshot({path:path.join(OUT,`${tag}-plan-a-rzeczywistosc.png`),fullPage:true,style:FULL});
     const y=await p.evaluate(()=>{const sub=S.cfg.cats.find(c=>c.type=='exp').subs.at(-1);S.cfg.years=[{id:'yT',name:'OC (test)',amount:120000,month:+S.ym.slice(5),every:12,sub:sub.id}];
       setAna('m');goTab('dash');S.open[S.cfg.cats.find(c=>c.subs.includes(sub)).id]=true;S.showEmpty={};render();return/OC \(test\)/.test(document.getElementById('app').innerText)});
     if(!y)fail(`${tag}: wydatek roczny z terminem w tym miesiącu nie doliczył się do planu w Budżecie`);
@@ -239,7 +247,7 @@ await Promise.all(CASES.map(async C=>{
     if(!t.y.some(x=>/OC samochodu\|120000\|\d+/.test(x)))fail(`${tag}: „+ Dodaj” z kwotą nie dodał wydatku rocznego (${t.y})`);
     if(!t.r.some(x=>/Szczepienie/.test(x)))fail(`${tag}: „+ Dodaj” bez kwoty nie dodał przypomnienia`);
     if(!/Z odkładaniem/i.test(t.txt)||!/Terminy bez odkładania/i.test(t.txt))fail(`${tag}: brak obu części „Roczne i terminy”`);
-    await p.screenshot({path:path.join(OUT,`${tag}-roczne-i-terminy.png`),fullPage:true});
+    await p.screenshot({path:path.join(OUT,`${tag}-roczne-i-terminy.png`),fullPage:true,style:FULL});
     const k=await p.evaluate(()=>{const out=[];for(const o of ['Mati','Wercia','Wspólne']){goTab('sav');setSub(o);const x=document.getElementById('app').innerText,i=x.indexOf('Kaskada');if(i>=0)out.push(x.slice(i,i+400))}return out.join(' || ')});
     if(/PPK/.test(k.split('Konta „inwest.”')[0]))fail(`${tag}: kaskada proponuje PPK: ${k.slice(0,200)}`);
     if(/Gotówka\s*→/.test(k))fail(`${tag}: kaskada proponuje przelew z gotówki`);
@@ -255,12 +263,12 @@ await Promise.all(CASES.map(async C=>{
     await p.evaluate(()=>{slipNetto()});await p.waitForTimeout(300);await p.fill('#f_n','7 000,00');await p.click('#dlgOk');await p.waitForTimeout(400);
     const s=await p.evaluate(()=>({net:S.slip.d.net,b:S.slip.d.comp[0]?.a||0,chk:document.getElementById('slChk')?.innerText||''}));
     if(s.net!==700000||!(s.b>900000)||!/zgadza/.test(s.chk))fail(`${tag}: pasek z netto się nie zgadza (${JSON.stringify(s)})`);
-    await p.screenshot({path:path.join(OUT,`${tag}-pasek-netto.png`),fullPage:true});
+    await p.screenshot({path:path.join(OUT,`${tag}-pasek-netto.png`),fullPage:true,style:FULL});
     await p.evaluate(()=>{saveSlip()});await p.waitForTimeout(800);
     const t=await p.evaluate(()=>{const i=S.tx.find(t=>!t.deleted&&t.slip=='iT');return{inc:i?.amount,ded:i?S.tx.filter(t=>!t.deleted&&t.slipOf==i.id).map(t=>t.amount):[]}});
     if(t.inc!==715000||JSON.stringify(t.ded)!=='[15000]')fail(`${tag}: pasek z netto zaksięgował się źle (${JSON.stringify(t)})`);
     if(!await p.evaluate(()=>/spoza pasków/i.test(document.getElementById('app').innerText)))fail(`${tag}: brak „Przychody spoza pasków” w 💼 Pensje`);
-    await p.screenshot({path:path.join(OUT,`${tag}-pensje-po-pasku.png`),fullPage:true});
+    await p.screenshot({path:path.join(OUT,`${tag}-pensje-po-pasku.png`),fullPage:true,style:FULL});
     /* the same pay twice: a source on the position of an old „Pensja” already ticked in 📌 Stałe → a question before saving, „Nie zapisuj” books nothing */
     const n0=await p.evaluate(()=>{const sub=S.cfg.cats.find(c=>c.type=='inc').subs[0].id,acc=S.cfg.accs.find(a=>a.grp=='cur').id;
       S.cfg.fixed=[...S.cfg.fixed,{id:'fOld',name:'Pensja (stara)',amount:500000,day:10,sub,acc,kind:'inc'}];
@@ -301,7 +309,7 @@ for(const [tag,user] of [['prawdziwa strona – logowanie',null],['prawdziwa str
     /* 📲 the widget instructions (Automaty) and 💾 the phone's storage in Diagnostyka – only in the real app */
     const ex=await p.evaluate(()=>{setPage('auto');const a=document.getElementById('app').innerText;window.widgetHelp();const d=document.getElementById('dlg').innerText;window.payHelp();const ap=document.getElementById('dlg').innerText;document.getElementById('dlg').hidden=true;setPage('bez');const b=document.getElementById('app').innerText;return{btn:/Przycisk na ekranie/.test(a)&&/Apple Pay → wydatek/.test(a)&&/Transakcja/.test(ap)&&/#go=add&amount=/.test(ap),dlg:/Dodaj widżet/.test(d)&&/#go=add/.test(d),diag:/pamięć telefonu/.test(b)}});
     if(!ex.btn||!ex.dlg)fail(`${tag}: brak instrukcji przycisku „Dodaj wydatek” na ekranie`);if(!ex.diag)fail(`${tag}: Diagnostyka nie pokazuje pamięci telefonu`)}
-  await p.screenshot({path:path.join(OUT,`${tag.replace(/\W+/g,'-')}.png`),fullPage:true});await ctx.close()}
+  await p.screenshot({path:path.join(OUT,`${tag.replace(/\W+/g,'-')}.png`),fullPage:true,style:FULL});await ctx.close()}
 
 await browser.close();srv.close();
 console.log(fails.length?`\n❌ Robot znalazł ${fails.length} problem(ów).`:`\n✅ Wszystkie ekrany w porządku (${CASES.length} ustawienia telefonu × ${SCREENS.length} ekranów).`);

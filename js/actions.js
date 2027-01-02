@@ -7,7 +7,7 @@ import {wrapOf,intOf,intRate,intTax,INT_CAP,INT_TAX} from './inv.js';
 import {ULGI,payDateP,saveSplitP} from './today.js';
 import {offBud,fixedWho,isPodName,balance,balDrop,cleanCat,fixedDate,liveOf,planRecon,subsMap,fixedTwin,fixedPlanGap,planOf,backupDoc,BACKUP_KEYS,actuals,inPeriod,ownerOf,PAYERS,payAuto,payOf,payOk,payShare,payLabel,personBudP,goalOfTx} from './logic.js';
 import {$,MN,addDays,addMonths,clone,esc,f2,isDate,ls,p2,pg,pnum,rid,td,zl,zl0,money,curSym,fxPlus,priv,plu,dmy} from './util.js';
-import {S,accWho,catL,celebrate,toast,err,ask,CUR,accCur,isP,am,WRAP_F,setWrap,CUR_OPTS,GRPN,accOpts,subOpts,H,PUSH,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,saveCfg,saveAcc,delAccDb,saveSub,saveCat,delCatDb,delSubDb,saveFixed,saveRound,delFixedDb,putTx,putInv,guard,negStop,txOk,infoH} from './core.js';
+import {toTop,S,accWho,catL,celebrate,toast,err,ask,CUR,accCur,isP,am,WRAP_F,setWrap,CUR_OPTS,GRPN,accOpts,subOpts,H,PUSH,DEBTS,HOLD,SLIPS,MC,PLC,GOALS,w,merge,saveCfg,saveAcc,delAccDb,saveSub,saveCat,delCatDb,delSubDb,saveFixed,saveRound,delFixedDb,putTx,putInv,guard,negStop,txOk,infoH} from './core.js';
 import {catColor,RCPT,RMETA,phCache,openTx,docsOpen} from './sheet.js';
 import {incs,incById,gr,openSlip,saveInc,slipOfTx,slipDrop,slipBack,slipTaken} from './salary.js';
 import {saveYear} from './savings.js';
@@ -311,7 +311,7 @@ export async function toggleFixed(fid){if(guard())return;const f=S.cfg.fixed.fin
       if(emp>0)putTx(S.ym,'t'+rid(),{...base,type:'inc',amount:emp,note:'PPK – wpłata pracodawcy',ppk:'emp'})}
     toast(`Wpłynęło: ${f.name} ${zl(amt)} ✓`)}}
 
-export function goFixed(){S.ym=td().slice(0,7);S.tab='fix';S.fixSub='fix';S.slip=null;window.scrollTo(0,0);render()}
+export function goFixed(){S.ym=td().slice(0,7);S.tab='fix';S.fixSub='fix';S.slip=null;toTop();render()}
 
 /* ---------- investment accounts ---------- */
 /* contributed = opening balance + money moved in − money moved out; value change = sum of value updates (adj) */
@@ -375,9 +375,9 @@ export function setSub(k){S.sub=k;S.advG=null;render()}
 /* investments are not here – their value is updated in 📈 „Aktualizuj wartości” (and by the automat) */
 export const recAccs=()=>{const o={cur:0,sub:1,sav:2},cur=(S.recScope||'cur')=='cur';return S.cfg.accs.filter(a=>!a.archived&&(cur?a.grp=='cur'||a.grp=='sub':a.grp=='sav')).slice().sort((a,b)=>o[a.grp]-o[b.grp])};
 export function setRecScope(k){recAccs().forEach(a=>{const el=$('rv_'+a.id);if(el)S.recVals[a.id]=el.value});S.recScope=k;render()}
-export function openRecon(scope){if(guard())return;S.recon=true;S.recVals={};S.recScope=scope||'cur';window.scrollTo(0,0);render()}
+export function openRecon(scope){if(guard())return;S.recon=true;S.recVals={};S.recScope=scope||'cur';toTop();render()}
 /* opened from the closing of the month (S.recBack = its month) → back there */
-const recDone=()=>{S.recon=false;if(S.recBack){S.tab='dash';S.close=S.recBack;S.recBack=null;window.scrollTo(0,0)}};
+const recDone=()=>{S.recon=false;if(S.recBack){S.tab='dash';S.close=S.recBack;S.recBack=null;toTop()}};
 export function closeRecon(){recDone();render()}
 function recRead(all){const tx=liveOf(S.tx),tom=addDays(td(),1),list=all?S.cfg.accs.filter(a=>!a.archived&&a.grp!='inv'):recAccs();
   return list.map(a=>{const el=$('rv_'+a.id),app=balance(S.cfg,tx,a.id,tom),raw=(el?el.value:(S.recVals[a.id]||'')).trim();return{a,app,filled:raw!=='',real:raw===''?app:pg(raw)}})}

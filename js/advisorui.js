@@ -10,7 +10,7 @@ import {kotki} from './guide.js';
 import {catSlot} from './art.js';
 import {wrapOf,LIMITS,limitOf,paidInYear,BONDS,penceFix} from './inv.js';
 import {esc,rid,td,zl0,dmy,pg,addDays,addMonths,plDay} from './util.js';
-import {S,ask,toast,H,HOLD,merge,saveAcc,guard,infoH} from './core.js';
+import {toTop,S,ask,toast,H,HOLD,merge,saveAcc,guard,infoH} from './core.js';
 import {macro,mkt,bondOffer} from './savings.js';
 import {editFixedTr} from './actions.js';
 import {render} from './app.js';
@@ -169,8 +169,8 @@ export function advCardH(owner){const who=S.who,ctx=ankCtx(who),A=ankOf(who),dn=
   else h+=`<div class="mini">🐾 Ankietę najpierw wypełnia Mati. Gdy skończy, odblokuje ją dla Ciebie w swoim planie.</div>`;
   if(D.debts.n)h+=`<div class="mini">🐾 Najpierw spłata długów: ich oprocentowanie to więcej, niż da jakakolwiek pewna inwestycja.</div>`;
   return h+thermoH()+'</section>'}
-export function openAnk(){if(guard())return;if(!ankOpen(S.who))return toast('🐾 Ankietę najpierw wypełnia Mati – potem ją odblokuje');use('f:ankieta');const ctx=ankCtx(S.who),A=ankOf(S.who),L=ankList(A,ctx);S.ankQ=(L.find(q=>A[q.id]===undefined)||L[0]).id;S.ankTmp=null;S.adv='ank';window.scrollTo(0,0);render()}
-export function openPlan(){use('f:plan');S.adv='plan';window.scrollTo(0,0);render()}
+export function openAnk(){if(guard())return;if(!ankOpen(S.who))return toast('🐾 Ankietę najpierw wypełnia Mati – potem ją odblokuje');use('f:ankieta');const ctx=ankCtx(S.who),A=ankOf(S.who),L=ankList(A,ctx);S.ankQ=(L.find(q=>A[q.id]===undefined)||L[0]).id;S.ankTmp=null;S.adv='ank';toTop();render()}
+export function openPlan(){use('f:plan');S.adv='plan';toTop();render()}
 export function closeAdv(){S.adv=null;render()}
 
 /* 📝 one question per screen, the kotki ask; answers are saved at once (you can stop and come back) */
@@ -189,7 +189,7 @@ export function ankPageH(){const who=S.who,ctx=ankCtx(who),A=ankOf(who),L=ankLis
   h+=`<div class="g2"><button class="btn sm" ${i?'':'disabled'} onclick="ankGo(-1)">‹ Wróć</button><button class="btn sm" onclick="${i<L.length-1?'ankGo(1)':'openPlan()'}">${i<L.length-1?'Pomiń ›':'📄 Zobacz plan'}</button></div></section>`;
   return h}
 export function ankTog(v){const s=new Set(S.ankTmp||[]);if(v=='none'){S.ankTmp=s.has('none')?[]:['none']}else{s.delete('none');s.has(v)?s.delete(v):s.add(v);S.ankTmp=[...s]}render()}
-export function ankGo(d){const ctx=ankCtx(S.who),L=ankList(ankOf(S.who),ctx),i=L.findIndex(q=>q.id==S.ankQ);const n=L[Math.max(0,Math.min(L.length-1,i+d))];S.ankQ=n.id;S.ankTmp=null;window.scrollTo(0,0);render()}
+export function ankGo(d){const ctx=ankCtx(S.who),L=ankList(ankOf(S.who),ctx),i=L.findIndex(q=>q.id==S.ankQ);const n=L[Math.max(0,Math.min(L.length-1,i+d))];S.ankQ=n.id;S.ankTmp=null;toTop();render()}
 export function ankSet(id,v){if(guard())return;const q=ANK.find(x=>x.id==id);if(!q)return;
   if(v===null){if(q.type=='multi')v=S.ankTmp||[];else if(q.type=='goals'){const gl=(ankOf(S.who).q23||[]).filter(g=>!['ret','home','rent'].includes(g));
       v=gl.map(g=>({g,a:pg(document.getElementById('ag_a_'+g)?.value||'0'),y:+(document.getElementById('ag_y_'+g)?.value||0)||0,f:document.getElementById('ag_f_'+g)?.value=='1'}))}
@@ -197,7 +197,7 @@ export function ankSet(id,v){if(guard())return;const q=ANK.find(x=>x.id==id);if(
       if(q.type=='text')v=raw.slice(0,500);else{const n=+raw.replace(/\s/g,'').replace(',','.');if(!isFinite(n))return toast('Wpisz liczbę','bad');
         if(q.min!=null&&n<q.min||q.max!=null&&n>q.max)return toast(`Od ${q.min} do ${q.max}`,'bad');v=q.unit=='zł'?Math.round(n*100):n}}}
   saveAns(q,v);S.ankTmp=null;const ctx=ankCtx(S.who),L=ankList(ankOf(S.who),ctx),i=L.findIndex(x=>x.id==id);
-  if(i>=L.length-1){S.adv='plan';toast('🐾 Gotowe! Oto propozycja planu')}else S.ankQ=L[i+1].id;window.scrollTo(0,0);render()}
+  if(i>=L.length-1){S.adv='plan';toast('🐾 Gotowe! Oto propozycja planu')}else S.ankQ=L[i+1].id;toTop();render()}
 
 /* 📄 „Wasz plan na jednej kartce” – the proposal from the answers, approved = advM[who].plan */
 const GN=g=>AGRP[g].i+' '+AGRP[g].n;
@@ -270,7 +270,7 @@ export function advTile(k){use('f:kafelek');const who=S.who,ctx=ankCtx(who),A=an
   return infoDlg('🎯 Plan – '+who,PLAN_G.map(g=>{const[lo,hi]=bandOf(P.g[g]);return`<div class="r1 mini"><span>${GN(g)}</span><b class="num">${P.g[g]}% <em>(${String(lo).replace('.',',')}–${String(hi).replace('.',',')}%)</em></b></div>`}).join('')+`<div class="mini">Stan i paski „jest / ma być” są pod kołem majątku.</div><button class="btn" onclick="advClose();openPlan()">📄 Cały plan</button>`)}
 
 /* 💸 „Chcę zainwestować … zł” – a short survey (plan 4.2) and the answer „gdzie” */
-export function openWhere(){if(guard())return;use('f:gdzie');S.adv='where';S.advRes=null;window.scrollTo(0,0);render()}
+export function openWhere(){if(guard())return;use('f:gdzie');S.adv='where';S.advRes=null;toTop();render()}
 function whereCtx(mode){const who=S.who,A=ankOf(who),ctx=ankCtx(who),people=mode=='both'?['Mati','Wercia']:[who],W=advW().ank||{};
   const P=people.map(p=>{const w=wrapsOf(p);return{who:p,t:taxOf(ankOf(p)),ike:w.ike,ikze:w.ikze,age:ageOf(p)}});
   /* debts first only when they cost: a known rate under 4% (0% instalments, a family loan) is paid as agreed, not before the cushion and IKE */
@@ -354,7 +354,7 @@ export function advFixed(){const who=S.who,P=planFor(who)||planFor('all'),to=S.c
   editFixedTr(null,{name:'Inwestycje co miesiąc',amount:P?.save||0,day:10,...(to?{to:to.id}:{})})}
 
 /* ======================= D5: 🎯 cele – emerytura, mieszkanie, kryzysy, koszty, najem, zakup ======================= */
-export function openGoals(){use('f:cele');S.adv='goals';window.scrollTo(0,0);render()}
+export function openGoals(){use('f:cele');S.adv='goals';toTop();render()}
 /* net income a month: from payslips of the last 6 months (person or both); without payslips – household income from the budget */
 function netInc(who){const from=addMonths(td().slice(0,7),-6);let s=0;const ms=new Set();for(const[ym,sl]of Object.entries(S.slips||{})){if(ym<from)continue;for(const x of Object.values(sl||{}))if(x&&(!who||x.who==who)&&x.net){s+=x.net;ms.add(ym)}}
   if(ms.size)return Math.round(s/ms.size);const tx=liveOf(S.tx),cur=td().slice(0,7);let inc=0,n=0;for(let k=1;k<=6;k++){const g=aggTot(S.cfg,tx,addMonths(cur,-k));if(g.inc){inc+=g.inc;n++}}return n?Math.round(inc/n/(who?2:1)):0}
@@ -439,7 +439,7 @@ function advTodoMine(){const who=S.who,A=ankOf(who),plan=planOfWho(who),ctx=ankC
 /* ======================= D7: 🧪 piaskownica ======================= */
 const wishes=()=>S.hraw?.advSand||{};
 function sandNow(owner){const o=owner||'all',P=planFor(o==S.who?S.who:o)||planFor('all'),A=allocNow(o),base=P?devP(A,P).base:A.total;return{P,A,base,sand:sandP(A.rows,P,base,custom())}}
-export function openSand(){use('f:piaskownica');S.adv='sand';S.sandRes=null;window.scrollTo(0,0);render()}
+export function openSand(){use('f:piaskownica');S.adv='sand';S.sandRes=null;toTop();render()}
 export function sandCalc(){if(document.activeElement)document.activeElement.blur();const v=id=>document.getElementById(id)?.value||'',amt=pg(v('sAmt')||'0');if(!(amt>0))return toast('Wpisz kwotę','bad');if(!v('sName').trim())return toast('Wpisz nazwę','bad');
   S.sandIn={name:v('sName').trim().slice(0,60),ticker:v('sTick').trim().toUpperCase().slice(0,20),amt,kind:v('sKind'),region:v('sReg'),why:v('sWhy').trim().slice(0,400),sell:v('sSell').trim().slice(0,300),target:+String(v('sTgt')).replace(',','.')||0};
   const N=sandNow('all'),world=N.A.rows.filter(r=>r.cls=='s_world').reduce((s,r)=>s+r.v,0);S.sandRes=sandCheckP({amt,kind:S.sandIn.kind,region:S.sandIn.region,sand:N.sand,base:N.base,worldVal:world});use('f:analiza');render();setTimeout(()=>document.getElementById('sRes')?.scrollIntoView({behavior:'smooth'}),60)}

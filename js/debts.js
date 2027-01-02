@@ -7,7 +7,7 @@ import {addM,limitOf,paidInYear,wrapOf} from './inv.js';
 import {closeWinP,debtStateP,envFillP,nextCloseP,rataP,remStateP,salaryTxP,saveSplitP,savedP} from './today.js';
 import {forOpenP,avgActuals,carStats,balance,balDrop,cleanCat,fixedDate,liveOf,status,subsMap,planOf,yearSubs,ownerOf,CASC_BUF,splitGoals} from './logic.js';
 import {$,MN,addDays,addMonths,esc,f2,isDate,ls,pnum,rid,td,zl,zl0,plu} from './util.js';
-import {S,CUR,toast,ask,isP,accOpts,subOpts,H,DEBTS,PLC,w,merge,strip,posOf,putTx,putTxs,guard,infoH,negStop,am,accCur,accWho} from './core.js';
+import {toTop,S,CUR,toast,ask,isP,accOpts,subOpts,H,DEBTS,PLC,w,merge,strip,posOf,putTx,putTxs,guard,infoH,negStop,am,accCur,accWho} from './core.js';
 import {calcAmt} from './sheet.js';
 import {fixedPaid,isPod,txRowH,editGoal,goalAdd} from './actions.js';
 import {gr,segL} from './salary.js';
@@ -24,7 +24,7 @@ export const debtList=dir=>Object.entries(S.debts).filter(([,d])=>!d.deleted&&(!
 /* what is left: bank loans – the last amount typed from the bank; otherwise the start minus linked payments / repayments */
 export function debtState(d){return debtStateP(d,liveOf(S.tx),td())}
 export const debtSum=(dir,owner)=>debtList(dir).filter(d=>!owner||(d.payer||'Wspólne')==owner).reduce((a,d)=>a+debtState(d).left,0);
-export function setAccView(k){S.accView=k;S.recon=false;window.scrollTo(0,0);render()}
+export function setAccView(k){S.accView=k;S.recon=false;toTop();render()}
 export const accSegH=()=>`<div class="seg seg3">${[['acc','🏦 Salda'],['owe','🔻 My winni'],['lent','🔺 Nam winni']].map(([k,l])=>`<button aria-pressed="${(S.accView||'acc')==k}" onclick="setAccView('${k}')">${segL(l)}</button>`).join('')}</div>`;
 /* 💰 Z2 koperty na koncie (Mati 27.11): stuknięcie konta w 👛 Konta → saldo, koperty (🔻 spłaty z saveAcc, 🎯 cele z goal.acc) i „Wolne”;
    „⇄ Przesuń” i „✨ Rozdziel wolne” przesuwają pieniądze między kopertami bez przelewu – spłaty wpisem `env` (kwota 0, `save`), cele polem alloc */
@@ -215,7 +215,7 @@ export async function editProj(id){if(guard())return;const p0=id?projById(id):nu
   if(!r.n.trim())return toast('Podaj nazwę','bad');
   const body={id:p0?.id||'p'+rid(),name:r.n.trim(),icon:r.i.trim()||(r.k=='car'?'🚗':r.k=='jedno'?'✈️':'🏷️'),kind:r.k,inBudget:r.b?r.b=='1':r.k!='jedno',budget:gr(r.g),from:isDate(r.f)?r.f:'',to:isDate(r.t)?r.t:'',odo0:Math.round(pnum(r.o))||0};
   S.cfg.projs=projs();let x=p0;if(x)Object.assign(x,body);else{x=body;S.cfg.projs.push(x)}render();saveProj(x);toast(p0?'Zapisano projekt':'Dodano projekt')}
-export function openProj(id){S.proj=id;window.scrollTo(0,0);render()}
+export function openProj(id){S.proj=id;toTop();render()}
 export function closeProj(){S.proj=null;render()}
 export function projPageH(){const p=projById(S.proj);if(!p){S.proj=null;return''}const tx=liveOf(S.tx),sm=subsMap(S.cfg),L=tx.filter(t=>t.proj===p.id).sort((a,b)=>b.date.localeCompare(a.date)),sp=projSpent(p,tx);
   let h=`<button class="btn sm" style="align-self:flex-start" onclick="closeProj()">‹ Budżet</button><div class="worth"><div class="l">${esc(p.icon||'🏷️')} ${esc(p.name)} · ${p.inBudget===false?'poza codziennym budżetem':'liczy się do budżetu'}</div><div class="v num">${zl(sp)}</div><div class="s">${L.length} ${plu(L.length,'wpis','wpisy','wpisów')}${p.budget?` · budżet ${zl(p.budget)} · zostało ${zl(p.budget-sp)}`:''}</div></div>`;
