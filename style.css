@@ -18,7 +18,9 @@ body[data-acc=lemon]{--a-btn:#fef08a;--a-seg:#fef9c3;--a-box:#fef08a;--a-line:#f
 body[data-size="1"] #app,body[data-size="1"] .sheet,body[data-size="1"] .dlg{zoom:1.08}
 body[data-size="2"] #app,body[data-size="2"] .sheet,body[data-size="2"] .dlg{zoom:1.17}
 *{box-sizing:border-box}
-html{padding-top:env(safe-area-inset-top,0px)}
+/* the document must stay taller than the window: for a shorter one the iPhone (app from the Home Screen) cuts the page off
+   above the bottom of the screen by the clock bar – and draws nothing below. No overflow:hidden on html / body for the same reason */
+html{padding-top:env(safe-area-inset-top,0px);min-height:calc(100% + env(safe-area-inset-top,0px))}
 /* no double-tap zoom (pinch still works); JS in app.js catches the rest on iPhone */
 *{touch-action:manipulation}
 body{margin:0}
@@ -40,7 +42,9 @@ button{cursor:pointer;background:none;border:0;padding:0}
 /* --gap: how much the iPhone makes the page shorter than the screen (app from the Home Screen, a page that does not scroll) – gapFix in app.js */
 #main{position:fixed;inset:0 0 calc(-1*var(--gap,0px));display:flex;flex-direction:column}
 #scr{margin-top:calc(57px + env(safe-area-inset-top,0px));flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-bottom:90px}
-html:has(#main:not([hidden])),html:has(#main:not([hidden])) body{overflow:hidden}
+/* always something to scroll in #scr and nothing to drag on the bars – a finger never moves the document */
+#app{min-height:calc(100% + 91px)}
+.top,.top *,.tabs,.tabs *{touch-action:none}
 
 /* header */
 /* the header reaches the very top edge (under the clock) with its own colour – iOS 26 blurs what lies under the clock without it */
@@ -348,7 +352,6 @@ main{max-width:760px;margin:0 auto;padding-block:12px;display:flex;flex-directio
 .ov{position:fixed;inset:0 0 calc(-1*var(--gap,0px));z-index:50;background:rgb(2 6 23 / .5);display:flex;align-items:flex-end;justify-content:center}
 /* an open window (sheet, dialog) scrolls only itself – the page underneath stays put (iPhone moved the Budget under a list) */
 .ov,.sheet,.dlg{overscroll-behavior:contain}
-html:has(.ov:not([hidden])),html:has(.ov:not([hidden])) body{overflow:hidden}
 .sheet{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px;max-height:92%;overflow-y:auto}
 .sheet h2,.dlg h2{margin:0;font-size:17px}
 .typeseg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}
