@@ -1,6 +1,7 @@
 # 🔍 Raport miesięczny Claude – instrukcja dla automatycznej sesji
 
 Uruchamia ją co miesiąc zaplanowane zadanie Claude: 1. dnia miesiąca o 6:00, z zapasem o 8:00, 10:00 i 12:00 (czas polski).
+Ostatnia szansa: osobne zadanie w **pierwszą środę miesiąca o 20:20** (Mati 2.01.2027 – 1 stycznia próby przerwał limit użycia Claude). Startuje w każdą środę; gdy dzień miesiąca > 7, kończy od razu.
 Raport przychodzi do Matiego i Werci jako mail z Gmaila Matiego. Ustalenia Matiego (11–13.12.2026): **ton bezpośredni**, raport **do obojga**, wzór = próbny raport za listopad 2026 (zaakceptowany).
 
 ## 🔒 Prywatność – najważniejsze
@@ -11,11 +12,11 @@ Raport przychodzi do Matiego i Werci jako mail z Gmaila Matiego. Ustalenia Matie
 
 ## Krok 1 – czy to w ogóle pora
 - **M** = poprzedni, właśnie zamknięty miesiąc (np. 1 stycznia 2027 → grudzień 2026). Nazwa po polsku małymi literami, np. „grudzień 2026”.
-- **Czy raport już wyszedł?** W Gmailu szukaj `in:sent subject:"Raport miesięczny" newer_than:5d`. Jeśli jest raport za M, zakończ bez niczego.
-- **Kopia:** szukaj `subject:"Kopia na koniec miesiąca" has:attachment newer_than:3d`. Mail musi mieć w temacie nazwę M. Załącznik `budzet-koniec-RRRR-MM.json.gz` pobierz narzędziem do załączników Gmaila.
+- **Czy raport już wyszedł?** W Gmailu szukaj `in:sent subject:"Raport miesięczny" newer_than:10d` (pierwsza środa może być 7. dnia). Jeśli jest raport za M (także „poprawiony”), zakończ bez niczego.
+- **Kopia:** szukaj `subject:"Kopia na koniec miesiąca" has:attachment newer_than:10d`. Mail musi mieć w temacie nazwę M. Załącznik `budzet-koniec-RRRR-MM.json.gz` pobierz narzędziem do załączników Gmaila.
 - **Brak kopii:**
   - przed 12:00 zakończ bez niczego (następny start spróbuje znowu),
-  - o 12:00 wyślij **tylko Matiemu** krótki mail „🔍 Raport miesięczny – brak kopii za M”. Napisz w nim, co zrobić: GitHub → Actions → „Maile” → „Run workflow” → tryb `test-koniec`, a potem w aplikacji Claude napisać „zrób raport za M”. Zakończ.
+  - o 12:00 i w pierwszą środę o 20:20 wyślij **tylko Matiemu** krótki mail „🔍 Raport miesięczny – brak kopii za M”. Napisz w nim, co zrobić: GitHub → Actions → „Maile” → „Run workflow” → tryb `test-koniec`, a potem w aplikacji Claude napisać „zrób raport za M”. Zakończ.
 
 ## Krok 2 – liczby
 - Repozytorium (publiczne): `https://github.com/matisak2/budzetpanstwaciemcia`. Jeśli nie ma go w sesji, sklonuj je do katalogu tymczasowego.
@@ -30,6 +31,8 @@ Raport przychodzi do Matiego i Werci jako mail z Gmaila Matiego. Ustalenia Matie
 - `once:true` (po etapie Y2) = 🔸 jednorazowe. Liczy się do miesiąca, ale nie do porównań i średnich. Wypisz je osobno.
 - **Poprzedni raport:** znajdź w Gmailu `in:sent subject:"Raport miesięczny"` (najnowszy przed M) i przeczytaj jego rady oraz limity. Sekcja 7 je rozlicza.
 - **Odbiorcy:** te same adresy, do których poszedł najnowszy mail „📊 Budżet M&W – podsumowanie miesiąca” (wychodzi 1. dnia ok. 9:00; jeśli dzisiejszego jeszcze nie ma, weź poprzedni). Otwórz cały wątek i skopiuj adresy z pól odbiorców, nie z podglądu wyszukiwania. Jeśli nie da się ustalić obu adresów, wyślij tylko Matiemu, na adres nadawcy maila z kopią.
+
+- **Początek nowego miesiąca:** kopia może już mieć wpisy z 1. dnia i później. Uruchom skrypt także dla nowego miesiąca i sprawdź je przed sekcjami 5 i 6: spłacone długi (`debt`, „Spłata całości” – poza budżetem), wypłaty, przelewy na oszczędności, bieżące salda. (2.01.2027 raport błędnie podał spłacone długi jako czekające.)
 
 ## Krok 3 – analiza (tylko z liczb, nic nie zmyślaj)
 Ton bezpośredni, ale życzliwy: nazywaj rzeczy po imieniu („to jest dług, który rośnie”), bez moralizowania. Pochwal konkretnie to, co poszło dobrze.
