@@ -289,6 +289,12 @@ await step('Do zwrotu – termin w wpisie',async()=>{await E(()=>T.add({a:'99,00
     const d=new Date(T.day+'T12:00:00');d.setDate(d.getDate()+14);const want=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     return t.ret===want||'ret '+t.ret+' zamiast '+want})});
 
+/* 📱 the iPhone gives the app a viewport 59 px shorter than the screen: the tab bar still reaches the very bottom (gapFix); last – it changes the page */
+{n++;await E(()=>{const set=(o,k,v)=>Object.defineProperty(o,k,{value:v});
+    set(navigator,'standalone',true);set(screen,'height',innerHeight+59);set(screen,'width',innerWidth);dispatchEvent(new Event('resize'))});
+  const d=await E(()=>document.querySelector('.tabs').getBoundingClientRect().bottom-innerHeight);
+  if(Math.abs(d-59)>1)fails.push('pasek na iPhonie: '+d)&&console.log('❌ pasek na iPhonie nie sięga dołu ekranu ('+d+' zamiast 59)')}
+
 /* no JS errors on the way; the whole store is still valid for the real SDK (the demo stand-in throws like the SDK) */
 await ctx.close();await browser.close();srv.close();
 console.log(fails.length?`\n❌ Zapis wpisów: ${fails.length} problem(ów) w ${n} scenariuszach.`:`✅ Zapis i usuwanie wpisów działa (${n} scenariuszy).`);

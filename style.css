@@ -37,12 +37,14 @@ button{cursor:pointer;background:none;border:0;padding:0}
 
 /* the app frame: header, the scrolled part (#scr) and the tab bar one under another; the document itself never scrolls.
    With position:fixed bars over a scrolled document the iPhone left the tab bar in the middle of the screen after a fast scroll (Mati 2.01.2027) */
-#main{position:fixed;inset:env(safe-area-inset-top,0px) 0 0;display:flex;flex-direction:column}
-#scr{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-bottom:90px}
+/* --gap: how much the iPhone makes the page shorter than the screen (app from the Home Screen, a page that does not scroll) – gapFix in app.js */
+#main{position:fixed;inset:0 0 calc(-1*var(--gap,0px));display:flex;flex-direction:column}
+#scr{margin-top:calc(57px + env(safe-area-inset-top,0px));flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-bottom:90px}
 html:has(#main:not([hidden])),html:has(#main:not([hidden])) body{overflow:hidden}
 
 /* header */
-.top{position:relative;flex:none;z-index:9;background:var(--head);color:var(--head-fg);border-bottom:1px solid var(--head-line,#d9e0fb);transition:background-color .4s ease}
+/* the header reaches the very top edge (under the clock) with its own colour – iOS 26 blurs what lies under the clock without it */
+.top{position:fixed;inset:0 0 auto;height:calc(57px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);z-index:11;background:var(--head);color:var(--head-fg);border-bottom:1px solid var(--head-line,#d9e0fb);transition:background-color .4s ease}
 .top .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:40px 1fr 40px 38px 38px 38px;align-items:center;padding-block:6px}
 /* header buttons: the icon always in the middle; 🔍 🔔 ⚙️ the same size */
 .hb{height:44px;border-radius:12px;font-size:24px;line-height:1;color:var(--head-fg);display:flex;align-items:center;justify-content:center;padding:0}
@@ -339,11 +341,11 @@ main{max-width:760px;margin:0 auto;padding-block:12px;display:flex;flex-directio
 .tabs button[aria-current=page]{color:var(--a-dk)}
 .tabs button[aria-current=page] .e{filter:none;opacity:1}
 
-.fab{transition:transform .25s ease,opacity .25s ease;position:fixed;z-index:25;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:20px;background:var(--a-box);color:var(--a-ink);font-size:34px;font-weight:500;line-height:1;display:grid;place-items:center;box-shadow:0 6px 16px rgb(var(--a-sh) / .28);border:1px solid var(--a-line)}
+.fab{transition:transform .25s ease,opacity .25s ease;position:absolute;z-index:25;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:20px;background:var(--a-box);color:var(--a-ink);font-size:34px;font-weight:500;line-height:1;display:grid;place-items:center;box-shadow:0 6px 16px rgb(var(--a-sh) / .28);border:1px solid var(--a-line)}
 .fab:active{transform:scale(.95)}
 .fab.away{transform:translateY(110px);opacity:0;pointer-events:none}
 /* sheet + dialog */
-.ov{position:fixed;inset:0;z-index:50;background:rgb(2 6 23 / .5);display:flex;align-items:flex-end;justify-content:center}
+.ov{position:fixed;inset:0 0 calc(-1*var(--gap,0px));z-index:50;background:rgb(2 6 23 / .5);display:flex;align-items:flex-end;justify-content:center}
 /* an open window (sheet, dialog) scrolls only itself – the page underneath stays put (iPhone moved the Budget under a list) */
 .ov,.sheet,.dlg{overscroll-behavior:contain}
 html:has(.ov:not([hidden])),html:has(.ov:not([hidden])) body{overflow:hidden}
@@ -368,7 +370,7 @@ html:has(.ov:not([hidden])),html:has(.ov:not([hidden])) body{overflow:hidden}
 #ma{font-weight:800;font-size:20px}
 .dlg{background:#fff;width:calc(100% - 24px);max-width:420px;border-radius:20px;padding:16px;margin-bottom:max(20px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;max-height:88%;overflow-y:auto}
 .dlg .dtext{margin:0;color:var(--muted);white-space:pre-line}
-.toast{display:flex;align-items:center;gap:14px;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:60;background:#334155;color:#fff;padding:10px 14px;border-radius:12px;font-size:13.5px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgb(0 0 0 / .25)}
+.toast{display:flex;align-items:center;gap:14px;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px) - var(--gap,0px));z-index:60;background:#334155;color:#fff;padding:10px 14px;border-radius:12px;font-size:13.5px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgb(0 0 0 / .25)}
 .toast[data-kind=bad]{background:#9f1239}
 .toast .tbtn{color:var(--a-line);font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:4px 2px;white-space:nowrap}
 .demob{background:#fef9c3;border:1px solid #fde68a;border-radius:12px;padding:7px 10px;font-size:12.5px;color:#854d0e;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
@@ -647,7 +649,7 @@ details.hlp summary::-webkit-details-marker{display:none}
 .newb{font-style:normal;font-size:11px;font-weight:800;color:var(--a-ink);background:var(--a-seg);border-radius:8px;padding:1px 7px;vertical-align:2px}
 /* 🖨️ year summary: only the page is printed */
 @media print{.report,.report *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff!important;padding:0!important}body *{visibility:hidden}.report,.report *{visibility:visible}.report{position:absolute;left:0;top:0;width:100%}
-  html,body,#main,#scr{overflow:visible!important}#main{position:static;display:block}
+  html,body,#main,#scr{overflow:visible!important}#main{position:static;display:block}#scr{margin:0}
   .top,.tabs,.fab,.noprint{display:none!important}@page{margin:12mm}}
 /* big text: switches keep only words */
 body[data-size="2"] .seg .si{display:none}

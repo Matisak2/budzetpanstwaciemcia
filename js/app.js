@@ -355,6 +355,16 @@ function txMenu(id){const t=liveById(id);if(!t)return;use('f:txmenu');const d=$(
   app.addEventListener('contextmenu',e=>{const b=e.target.closest('.tx[data-id]');if(!b)return;e.preventDefault();stop();if(Date.now()-(S.lpAt||0)>900){S.lpAt=Date.now();txMenu(b.dataset.id)}});
   document.addEventListener('click',e=>{if(S.lpAt&&Date.now()-S.lpAt<900&&e.target.closest('#app .tx[data-id]')){e.preventDefault();e.stopPropagation();S.lpAt=0}},true)}
 {let lastY=0;const scr=$('scr');scr.addEventListener('scroll',()=>{const y=scr.scrollTop,f=$('addBtn');if(!f)return;if(y>lastY+6&&y>120)f.classList.add('away');else if(y<lastY-6||y<120)f.classList.remove('away');lastY=y},{passive:true})}
+/* 📱 iPhone, the app from the Home Screen: a page that does not scroll gets a viewport shorter than the screen by the clock bar (59 px),
+   which left an empty strip under the tab bar (Mati 2.01.2027). Measured, not assumed: 0 when iOS gives the whole screen. */
+function gapFix(){let g=0;
+  if(navigator.standalone===true){const e=document.createElement('div');e.style.cssText='position:fixed;inset:0;visibility:hidden;pointer-events:none';
+    document.body.append(e);const h=e.getBoundingClientRect().height;e.remove();
+    const a=screen.width,b=screen.height,full=matchMedia('(orientation:landscape)').matches?Math.min(a,b):Math.max(a,b);
+    g=full-h;if(g<1||g>100)g=0} /* more than 100 px = something else (iPad window) – leave it */
+  document.documentElement.style.setProperty('--gap',g+'px')}
+gapFix();['resize','orientationchange','pageshow','load'].forEach(k=>window.addEventListener(k,()=>{gapFix();setTimeout(gapFix,400)}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(gapFix,100)});
 /* 🚫🔍 no zoom on a double tap anywhere (iPhone Safari zooms on a fast second tap on text and cards even with touch-action).
    The second quick tap is stopped; when it landed on a button / link / tappable row, that one gets its click anyway. Pinch with two fingers still zooms. */
 {let last=0,st=null;
